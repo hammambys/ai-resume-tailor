@@ -2,6 +2,7 @@ import os
 import groq
 
 import json
+from services.text_cleaner import sanitize_generated_resume
 
 def tailor_resume(resume_text: str, job_description: str) -> dict:
     api_key = os.environ.get("GROQ_API_KEY")
@@ -32,6 +33,7 @@ def tailor_resume(resume_text: str, job_description: str) -> dict:
     
     Rules:
     - Do not guess the job title or company. Use an empty string if either cannot be identified from the job description.
+    - Never use an em dash or en dash. Use a hyphen (-) instead.
     - No hallucinations.
     - Don't invent any information.
     - No lying or misleading information.
@@ -58,7 +60,7 @@ def tailor_resume(resume_text: str, job_description: str) -> dict:
 
     try:
         content = chat_completion.choices[0].message.content
-        return json.loads(content)
+        return sanitize_generated_resume(json.loads(content))
     except (json.JSONDecodeError, KeyError, IndexError) as e:
         print(f"Error parsing AI response: {e}")
         # Fallback: wrap the raw content in a generic structure if it fails
