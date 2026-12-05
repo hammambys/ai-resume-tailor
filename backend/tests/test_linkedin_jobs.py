@@ -47,12 +47,25 @@ class LinkedInJobsTests(unittest.TestCase):
         <div class="show-more-less-html__markup">
           <p>Build reliable software.</p>
           <ul><li>Use Python</li></ul>
+          <button>Show more</button>
+          <button>Show less</button>
         </div>
         """
 
         description = linkedin_jobs._extract_job_description(html)
 
         self.assertEqual(description, "Build reliable software.\nUse Python")
+
+    def test_removes_trailing_controls_from_json_ld_description(self):
+        html = """
+        <script type="application/ld+json">
+        {"@type":"JobPosting","description":"<p>Build reliable software.</p><span>Show more</span><span>Show less</span>"}
+        </script>
+        """
+
+        description = linkedin_jobs._extract_job_description(html)
+
+        self.assertEqual(description, "Build reliable software.")
 
     def test_ignores_valueless_html_attributes(self):
         html = """

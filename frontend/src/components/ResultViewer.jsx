@@ -4,6 +4,7 @@ import ReactMarkdown from 'react-markdown';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import ResumePDFTemplate from './ResumePDFTemplate';
 import ResumeWordedPDFTemplate from './ResumeWordedPDFTemplate';
+import RecruiterMessage from './RecruiterMessage';
 
 const resumeTemplates = [
   { id: 'current', name: 'Template 1', description: 'Clean, classic single-column layout.' },
@@ -12,7 +13,14 @@ const resumeTemplates = [
 
 const TEMPLATE_STORAGE_KEY = 'resume-tailor.selectedTemplate';
 
-export default function ResultViewer({ tailoredResume, loading }) {
+export default function ResultViewer({
+  tailoredResume,
+  loading,
+  jobTitle,
+  company,
+  onJobTitleChange,
+  onCompanyChange
+}) {
   const [copied, setCopied] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [draftResume, setDraftResume] = useState(tailoredResume);
@@ -232,6 +240,13 @@ export default function ResultViewer({ tailoredResume, loading }) {
         <h2 className="text-3xl font-black text-slate-900 tracking-tight mb-2">Tailored Resume</h2>
         <p className="text-slate-500 font-medium">Your optimized resume is ready for review.</p>
       </div>
+
+      <RecruiterMessage
+        jobTitle={jobTitle}
+        company={company}
+        onJobTitleChange={onJobTitleChange}
+        onCompanyChange={onCompanyChange}
+      />
 
       <fieldset className="mb-6">
         <legend className="mb-3 text-sm font-bold uppercase tracking-wide text-slate-500">Choose a PDF template</legend>

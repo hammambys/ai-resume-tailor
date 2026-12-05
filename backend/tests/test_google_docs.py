@@ -114,7 +114,14 @@ class GoogleDocsTests(unittest.TestCase):
 
         self.assertEqual(len(requested_urls), 1)
 
-    @patch("routes.resume.tailor_resume", return_value={"name": "Resume"})
+    @patch(
+        "routes.resume.tailor_resume",
+        return_value={
+            "name": "Resume",
+            "job_title": "Software Engineer",
+            "company": "Acme",
+        },
+    )
     @patch("routes.resume.fetch_google_doc_text", return_value="Resume text")
     def test_tailor_route_accepts_google_doc_link(self, fetch_doc, _tailor_resume):
         response = self.client.post(
@@ -127,6 +134,8 @@ class GoogleDocsTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json["tailored_resume"], {"name": "Resume"})
+        self.assertEqual(response.json["job_title"], "Software Engineer")
+        self.assertEqual(response.json["company"], "Acme")
         fetch_doc.assert_called_once_with(
             "https://docs.google.com/document/d/12345678901234567890/edit"
         )

@@ -109,6 +109,15 @@ def _normalize_text(text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", "\n".join(line for line in lines if line)).strip()
 
 
+def _strip_description_controls(text: str) -> str:
+    return re.sub(
+        r"(?:\s*(?:Show more|Show less))+\s*$",
+        "",
+        text,
+        flags=re.IGNORECASE,
+    ).rstrip()
+
+
 def _html_to_text(markup: str) -> str:
     parser = _HTMLTextParser()
     parser.feed(markup)
@@ -149,11 +158,13 @@ def _extract_job_description(html: str) -> str:
             continue
         description = _find_job_description(data)
         if description:
-            text = _html_to_text(description)
+            text = _strip_description_controls(_html_to_text(description))
             if text:
                 return text[:MAX_JOB_DESCRIPTION_LENGTH]
 
-    description = _normalize_text("".join(parser._description_parts))
+    description = _strip_description_controls(
+        _normalize_text("".join(parser._description_parts))
+    )
     if description:
         return description[:MAX_JOB_DESCRIPTION_LENGTH]
 

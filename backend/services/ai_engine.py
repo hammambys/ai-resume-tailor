@@ -13,6 +13,8 @@ def tailor_resume(resume_text: str, job_description: str) -> dict:
     prompt = f"""
     Tailor this Resume for the Job Description.
     Return the response as a JSON object with the following keys:
+    - "job_title": The exact job title from the job description, or an empty string if it is not stated.
+    - "company": The hiring company name from the job description, or an empty string if it is not stated.
     - "name": Full name.
     - "email": Email (if available, otherwise empty string).
     - "phone": Phone (if available, otherwise empty string).
@@ -29,6 +31,7 @@ def tailor_resume(resume_text: str, job_description: str) -> dict:
     - "languages": List of languages (if available, otherwise empty list). Each object must have "name" and "proficiency".
     
     Rules:
+    - Do not guess the job title or company. Use an empty string if either cannot be identified from the job description.
     - No hallucinations.
     - Don't invent any information.
     - No lying or misleading information.
@@ -48,7 +51,7 @@ def tailor_resume(resume_text: str, job_description: str) -> dict:
                 "content": prompt,
             }
         ],
-        model=os.environ.get("GROQ_MODEL"),
+        model=os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile"),
         temperature=0.3,
         response_format={"type": "json_object"}
     )

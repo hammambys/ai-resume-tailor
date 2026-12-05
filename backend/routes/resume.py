@@ -61,11 +61,15 @@ def tailor():
 
         cleaned_text = clean_text(raw_text)
         tailored_resume = tailor_resume(cleaned_text, job_description)
+        job_title = tailored_resume.pop('job_title', '')
+        company = tailored_resume.pop('company', '')
 
         return jsonify({
             'success': True,
             'original_length': len(cleaned_text),
-            'tailored_resume': tailored_resume
+            'tailored_resume': tailored_resume,
+            'job_title': job_title if isinstance(job_title, str) else '',
+            'company': company if isinstance(company, str) else ''
         })
 
     except GoogleDocsError as e:

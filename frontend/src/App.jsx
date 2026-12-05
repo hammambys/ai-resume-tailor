@@ -27,6 +27,8 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [extractingJobDescription, setExtractingJobDescription] = useState(false);
   const [result, setResult] = useState(null);
+  const [recruiterJobTitle, setRecruiterJobTitle] = useState('');
+  const [recruiterCompany, setRecruiterCompany] = useState('');
   const [error, setError] = useState(initialGoogleDocsState.error);
 
   const handleExtractLinkedIn = async (url) => {
@@ -38,7 +40,7 @@ function App() {
     setExtractingJobDescription(true);
     setError(null);
     try {
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000/api';
+      const apiUrl = import.meta.env.VITE_API_URL || '/api';
       const response = await axios.post(`${apiUrl}/extract-job-description`, { url: url.trim() });
       setJobDescription(response.data.job_description);
     } catch (err) {
@@ -62,6 +64,8 @@ function App() {
     setLoading(true);
     setError(null);
     setResult(null);
+    setRecruiterJobTitle('');
+    setRecruiterCompany('');
 
     const formData = new FormData();
     if (file) {
@@ -72,7 +76,7 @@ function App() {
     formData.append('job_description', jobDescription);
 
     try {
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000/api';
+      const apiUrl = import.meta.env.VITE_API_URL || '/api';
       const response = await axios.post(`${apiUrl}/tailor`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data'
@@ -80,6 +84,8 @@ function App() {
       });
       
       setResult(response.data.tailored_resume);
+      setRecruiterJobTitle(response.data.job_title || '');
+      setRecruiterCompany(response.data.company || '');
     } catch (err) {
       console.error(err);
       setError(err.response?.data?.error || "An error occurred while tailoring the resume.");
@@ -208,7 +214,14 @@ function App() {
           </section>
 
           <section aria-label="Tailored resume preview" tabIndex={0} className="min-w-0 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
-            <ResultViewer tailoredResume={result} loading={loading} />
+            <ResultViewer
+              tailoredResume={result}
+              loading={loading}
+              jobTitle={recruiterJobTitle}
+              company={recruiterCompany}
+              onJobTitleChange={setRecruiterJobTitle}
+              onCompanyChange={setRecruiterCompany}
+            />
           </section>
         </div>
         
