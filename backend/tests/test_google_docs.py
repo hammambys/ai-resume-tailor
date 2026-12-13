@@ -160,6 +160,36 @@ class GoogleDocsTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("Google Docs link", response.json["error"])
 
+    @patch(
+        "routes.resume.generate_cover_letter",
+        return_value="Dear Hiring Team,\n\nI am excited to apply.",
+    )
+    @patch("routes.resume.fetch_google_doc_text", return_value="Resume text")
+    def test_cover_letter_route_accepts_google_doc_link(self, fetch_doc, generate_letter):
+        response = self.client.post(
+            "/api/cover-letter",
+            data={
+                "google_doc_url": "https://docs.google.com/document/d/12345678901234567890/edit",
+                "job_description": "Developer",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["cover_letter"], "Dear Hiring Team,\n\nI am excited to apply.")
+        fetch_doc.assert_called_once_with(
+            "https://docs.google.com/document/d/12345678901234567890/edit"
+        )
+        generate_letter.assert_called_once_with("Resume text", "Developer")
+
+    def test_cover_letter_route_requires_exactly_one_resume_source(self):
+        response = self.client.post(
+            "/api/cover-letter",
+            data={"job_description": "Developer"},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Google Docs link", response.json["error"])
+
 
 if __name__ == "__main__":
     unittest.main()

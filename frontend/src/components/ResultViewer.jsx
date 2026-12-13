@@ -29,7 +29,9 @@ export default function ResultViewer({
   company,
   countryEligibility,
   onJobTitleChange,
-  onCompanyChange
+  onCompanyChange,
+  coverLetter,
+  coverLetterLoading
 }) {
   const [copied, setCopied] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -189,6 +191,10 @@ export default function ResultViewer({
 
   const getEditorValue = (value) => ensureString(value);
 
+  if (!draftResume && (coverLetter || coverLetterLoading)) {
+    return null;
+  }
+
   if (!draftResume) {
     return (
       <div className="min-w-0 animate-in fade-in duration-500" aria-busy={loading}>
@@ -215,7 +221,7 @@ export default function ResultViewer({
           <p className="mt-2 max-w-sm text-sm leading-relaxed text-slate-500">
             {loading
               ? 'Your tailored resume and PDF download options will show up here.'
-              : 'Add a resume and job description on the left, then generate your tailored resume here.'}
+              : 'Add a resume and job description on the left, then generate your tailored resume or cover letter here.'}
           </p>
         </div>
       </div>

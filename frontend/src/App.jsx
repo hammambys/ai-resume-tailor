@@ -3,6 +3,7 @@ import axios from 'axios';
 import UploadSection from './components/UploadSection';
 import JobDescriptionInput from './components/JobDescriptionInput';
 import ResultViewer from './components/ResultViewer';
+import CoverLetterResult from './components/CoverLetterResult';
 import { FiCpu, FiAlertCircle } from 'react-icons/fi';
 
 const GOOGLE_DOCS_URL_STORAGE_KEY = 'resume-tailor.googleDocsUrl';
@@ -45,6 +46,8 @@ function App() {
   const [jobDescription, setJobDescription] = useState('');
   const [countryOfResidence, setCountryOfResidence] = useState(initialCountryState.country);
   const [loading, setLoading] = useState(false);
+  const [coverLetterLoading, setCoverLetterLoading] = useState(false);
+  const [coverLetter, setCoverLetter] = useState('');
   const [extractingJobDescription, setExtractingJobDescription] = useState(false);
   const [result, setResult] = useState(null);
   const [countryEligibility, setCountryEligibility] = useState(null);
@@ -66,6 +69,7 @@ function App() {
       const apiUrl = import.meta.env.VITE_API_URL || '/api';
       const response = await axios.post(`${apiUrl}/extract-job-description`, { url: url.trim() });
       setJobDescription(response.data.job_description);
+      setCoverLetter('');
     } catch (err) {
       console.error(err);
       setError(err.response?.data?.error || 'Unable to extract the job description from that LinkedIn link.');
@@ -87,6 +91,7 @@ function App() {
     setLoading(true);
     setError(null);
     setResult(null);
+    setCoverLetter('');
     setCountryEligibility(null);
     setRecruiterJobTitle('');
     setRecruiterCompany('');
@@ -127,6 +132,43 @@ function App() {
     }
   };
 
+  const handleGenerateCoverLetter = async () => {
+    if (!file && !googleDocsUrl.trim()) {
+      setError("Upload a resume file or enter a Google Docs link.");
+      return;
+    }
+    if (!jobDescription.trim()) {
+      setError("Please paste a job description.");
+      return;
+    }
+
+    setCoverLetterLoading(true);
+    setCoverLetter('');
+    setError(null);
+    const formData = new FormData();
+    if (file) {
+      formData.append('resume_file', file);
+    } else {
+      formData.append('google_doc_url', googleDocsUrl.trim());
+    }
+    formData.append('job_description', jobDescription);
+
+    try {
+      const apiUrl = import.meta.env.VITE_API_URL || '/api';
+      const response = await axios.post(`${apiUrl}/cover-letter`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+      setCoverLetter(response.data.cover_letter);
+    } catch (err) {
+      console.error(err);
+      setError(err.response?.data?.error || "An error occurred while generating the cover letter.");
+    } finally {
+      setCoverLetterLoading(false);
+    }
+  };
+
   const currentCountryEligibility = countryEligibility?.status === 'ineligible'
     && countryEligibility.evaluatedCountry === countryOfResidence.trim()
     && countryEligibility.evaluatedJobDescription === jobDescription
@@ -150,7 +192,7 @@ function App() {
             AI <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">Resume Tailor</span>
           </h1>
           <p className="text-base lg:text-sm text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            Optimize your career trajectory. Upload your resume and let our advanced AI align your skills with your dream job in seconds.
+            Tailor your resume and create a job-specific cover letter with AI.
           </p>
         </div>
 
@@ -169,6 +211,7 @@ function App() {
               file={file}
               onFileUpload={(selectedFile) => {
                 setFile(selectedFile);
+                setCoverLetter('');
                 if (selectedFile) {
                   setGoogleDocsUrl('');
                 } else {
@@ -196,6 +239,7 @@ function App() {
                 onChange={(event) => {
                   const url = event.target.value;
                   setGoogleDocsUrl(url);
+                  setCoverLetter('');
                   if (url.trim()) setFile(null);
                   try {
                     if (url.trim()) {
@@ -250,16 +294,19 @@ function App() {
             
             <JobDescriptionInput
               value={jobDescription}
-              onChange={setJobDescription}
+              onChange={(value) => {
+                setJobDescription(value);
+                setCoverLetter('');
+              }}
               onExtractLinkedIn={handleExtractLinkedIn}
               extracting={extractingJobDescription}
             />
 
             <button
               onClick={handleTailor}
-              disabled={loading || extractingJobDescription}
+              disabled={loading || extractingJobDescription || coverLetterLoading}
               className={`w-full py-5 rounded-2xl font-bold text-xl text-white transition-all duration-500 shadow-xl overflow-hidden relative group ${
-                loading 
+                loading || extractingJobDescription || coverLetterLoading
                   ? 'bg-slate-400 cursor-not-allowed' 
                   : 'bg-slate-900 hover:bg-slate-800 hover:shadow-slate-300/50 hover:-translate-y-1 active:scale-[0.98]'
               }`}
@@ -279,11 +326,19 @@ function App() {
                 )}
               </span>
             </button>
+            <button
+              type="button"
+              onClick={handleGenerateCoverLetter}
+              disabled={loading || extractingJobDescription || coverLetterLoading}
+              className="w-full rounded-2xl border-2 border-indigo-200 bg-white py-4 font-bold text-lg text-indigo-700 transition hover:border-indigo-400 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400"
+            >
+              {coverLetterLoading ? 'Generating cover letter...' : 'Generate Cover Letter'}
+            </button>
           </div>
           </div>
           </section>
 
-          <section aria-label="Tailored resume preview" tabIndex={0} className="min-w-0 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
+          <section aria-label="Generated documents preview" tabIndex={0} className="min-w-0 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
             <ResultViewer
               tailoredResume={result}
               loading={loading}
@@ -292,6 +347,13 @@ function App() {
               countryEligibility={currentCountryEligibility}
               onJobTitleChange={setRecruiterJobTitle}
               onCompanyChange={setRecruiterCompany}
+              coverLetter={coverLetter}
+              coverLetterLoading={coverLetterLoading}
+            />
+            <CoverLetterResult
+              coverLetter={coverLetter}
+              loading={coverLetterLoading}
+              onChange={setCoverLetter}
             />
           </section>
         </div>
