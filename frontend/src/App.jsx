@@ -6,6 +6,12 @@ import ResultViewer from './components/ResultViewer';
 import { FiCpu, FiAlertCircle } from 'react-icons/fi';
 
 const GOOGLE_DOCS_URL_STORAGE_KEY = 'resume-tailor.googleDocsUrl';
+const COUNTRY_OF_RESIDENCE_STORAGE_KEY = 'resume-tailor.countryOfResidence';
+const countryCodes = `AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW`.split(' ');
+const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
+const COUNTRIES = countryCodes
+  .map((code) => countryNames.of(code))
+  .sort((first, second) => first.localeCompare(second));
 
 function App() {
   const [initialGoogleDocsState] = useState(() => {
@@ -21,15 +27,32 @@ function App() {
       };
     }
   });
+  const [initialCountryState] = useState(() => {
+    try {
+      return {
+        country: window.localStorage.getItem(COUNTRY_OF_RESIDENCE_STORAGE_KEY) || '',
+        error: null
+      };
+    } catch {
+      return {
+        country: '',
+        error: 'Unable to restore the saved country of residence from this browser.'
+      };
+    }
+  });
   const [file, setFile] = useState(null);
   const [googleDocsUrl, setGoogleDocsUrl] = useState(initialGoogleDocsState.url);
   const [jobDescription, setJobDescription] = useState('');
+  const [countryOfResidence, setCountryOfResidence] = useState(initialCountryState.country);
   const [loading, setLoading] = useState(false);
   const [extractingJobDescription, setExtractingJobDescription] = useState(false);
   const [result, setResult] = useState(null);
+  const [countryEligibility, setCountryEligibility] = useState(null);
   const [recruiterJobTitle, setRecruiterJobTitle] = useState('');
   const [recruiterCompany, setRecruiterCompany] = useState('');
-  const [error, setError] = useState(initialGoogleDocsState.error);
+  const [error, setError] = useState(
+    [initialGoogleDocsState.error, initialCountryState.error].filter(Boolean).join(' ')
+  );
 
   const handleExtractLinkedIn = async (url) => {
     if (!url.trim()) {
@@ -64,6 +87,7 @@ function App() {
     setLoading(true);
     setError(null);
     setResult(null);
+    setCountryEligibility(null);
     setRecruiterJobTitle('');
     setRecruiterCompany('');
 
@@ -74,6 +98,8 @@ function App() {
       formData.append('google_doc_url', googleDocsUrl.trim());
     }
     formData.append('job_description', jobDescription);
+    const submittedCountryOfResidence = countryOfResidence.trim();
+    formData.append('country_of_residence', submittedCountryOfResidence);
 
     try {
       const apiUrl = import.meta.env.VITE_API_URL || '/api';
@@ -84,6 +110,13 @@ function App() {
       });
       
       setResult(response.data.tailored_resume);
+      setCountryEligibility(response.data.country_eligibility
+        ? {
+            ...response.data.country_eligibility,
+            evaluatedCountry: submittedCountryOfResidence,
+            evaluatedJobDescription: jobDescription
+          }
+        : null);
       setRecruiterJobTitle(response.data.job_title || '');
       setRecruiterCompany(response.data.company || '');
     } catch (err) {
@@ -93,6 +126,12 @@ function App() {
       setLoading(false);
     }
   };
+
+  const currentCountryEligibility = countryEligibility?.status === 'ineligible'
+    && countryEligibility.evaluatedCountry === countryOfResidence.trim()
+    && countryEligibility.evaluatedJobDescription === jobDescription
+    ? countryEligibility
+    : null;
 
   return (
     <div className="min-h-screen bg-[#f8fafc] py-8 px-4 sm:px-6 lg:h-screen lg:min-h-0 lg:overflow-hidden lg:py-6 lg:px-8 font-sans selection:bg-blue-100 selection:text-blue-900">
@@ -177,6 +216,37 @@ function App() {
                 Your link is saved in this browser for next time. The document must be shared as “Anyone with the link.” Only one resume source can be used at a time.
               </span>
             </label>
+
+            <label htmlFor="country-of-residence" className="block">
+              <span className="mb-2 block text-lg font-bold text-slate-800">Country of residence</span>
+              <select
+                id="country-of-residence"
+                value={countryOfResidence}
+                onChange={(event) => {
+                  const country = event.target.value;
+                  setCountryOfResidence(country);
+                  try {
+                    if (country) {
+                      window.localStorage.setItem(COUNTRY_OF_RESIDENCE_STORAGE_KEY, country);
+                    } else {
+                      window.localStorage.removeItem(COUNTRY_OF_RESIDENCE_STORAGE_KEY);
+                    }
+                    setError(null);
+                  } catch {
+                    setError('Unable to save the country of residence in this browser.');
+                  }
+                }}
+                className="w-full rounded-2xl border border-slate-200 bg-white px-5 py-4 text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+              >
+                <option value="">Select a country</option>
+                {COUNTRIES.map((country) => (
+                  <option key={country} value={country}>{country}</option>
+                ))}
+              </select>
+              <span className="mt-2 block text-sm text-slate-500">
+                Enter this to check the job description for explicit country restrictions.
+              </span>
+            </label>
             
             <JobDescriptionInput
               value={jobDescription}
@@ -219,6 +289,7 @@ function App() {
               loading={loading}
               jobTitle={recruiterJobTitle}
               company={recruiterCompany}
+              countryEligibility={currentCountryEligibility}
               onJobTitleChange={setRecruiterJobTitle}
               onCompanyChange={setRecruiterCompany}
             />

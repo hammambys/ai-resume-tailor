@@ -4,7 +4,7 @@ import groq
 import json
 from services.text_cleaner import sanitize_generated_resume
 
-def tailor_resume(resume_text: str, job_description: str) -> dict:
+def tailor_resume(resume_text: str, job_description: str, country_of_residence: str = "") -> dict:
     api_key = os.environ.get("GROQ_API_KEY")
     if not api_key:
         raise ValueError("GROQ_API_KEY environment variable is not set")
@@ -16,6 +16,12 @@ def tailor_resume(resume_text: str, job_description: str) -> dict:
     Return the response as a JSON object with the following keys:
     - "job_title": The exact job title from the job description, or an empty string if it is not stated.
     - "company": The hiring company name from the job description, or an empty string if it is not stated.
+    - "country_eligibility": An object with "status" ("eligible", "ineligible", or "unclear") and "reason".
+      Compare the applicant's country of residence with explicit geographic eligibility restrictions in the job description.
+      Mark "ineligible" only when the job description explicitly excludes the applicant's country or explicitly limits eligibility to a set of countries that excludes it.
+      Mark "eligible" only when an explicit geographic restriction confirms the applicant's country is allowed.
+      Use "unclear" when there is no explicit restriction, the restriction is ambiguous, or no country of residence was provided.
+      Do not infer a restriction from an office location, onsite work, or remote-work language alone.
     - "name": Full name.
     - "email": Email (if available, otherwise empty string).
     - "phone": Phone (if available, otherwise empty string).
@@ -39,6 +45,7 @@ def tailor_resume(resume_text: str, job_description: str) -> dict:
     - No lying or misleading information.
 
     Resume: {resume_text}
+    Applicant's country of residence: {country_of_residence}
     Job Description: {job_description}
     """
 
@@ -66,6 +73,7 @@ def tailor_resume(resume_text: str, job_description: str) -> dict:
         # Fallback: wrap the raw content in a generic structure if it fails
         return {
             "name": "Parsed Error",
+            "country_eligibility": {"status": "unclear", "reason": ""},
             "email": "",
             "phone": "",
             "linkedin": "",

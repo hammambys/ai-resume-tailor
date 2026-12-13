@@ -32,9 +32,6 @@ export default function JobDescriptionInput({ value, onChange, onExtractLinkedIn
         >
           {extracting ? 'Extracting description...' : 'Extract description'}
         </button>
-        <p className="text-sm text-slate-500">
-          The job must be publicly accessible. The extracted text will appear below so you can review or edit it.
-        </p>
       </div>
       <div className="relative group">
         <textarea

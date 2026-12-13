@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FiDownload, FiCopy, FiCheck, FiFileText } from 'react-icons/fi';
+import { FiDownload, FiCopy, FiCheck, FiFileText, FiAlertCircle } from 'react-icons/fi';
 import ReactMarkdown from 'react-markdown';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import ResumePDFTemplate from './ResumePDFTemplate';
@@ -13,11 +13,21 @@ const resumeTemplates = [
 
 const TEMPLATE_STORAGE_KEY = 'resume-tailor.selectedTemplate';
 
+const sanitizeFileNamePart = (value) => String(value || '')
+  .trim()
+  .replace(/[<>:"/\\|?*]/g, '')
+  .split('')
+  .filter((character) => character.charCodeAt(0) >= 32)
+  .join('')
+  .replace(/\s+/g, '_')
+  .replace(/^\.+|\.+$/g, '');
+
 export default function ResultViewer({
   tailoredResume,
   loading,
   jobTitle,
   company,
+  countryEligibility,
   onJobTitleChange,
   onCompanyChange
 }) {
@@ -232,6 +242,7 @@ export default function ResultViewer({
   };
 
   const isObject = typeof draftResume === 'object' && draftResume !== null;
+  const fileName = `${sanitizeFileNamePart(draftResume.name) || 'Resume'}_CV_${sanitizeFileNamePart(company) || 'Company'}.pdf`;
 
 
   return (
@@ -240,13 +251,6 @@ export default function ResultViewer({
         <h2 className="text-3xl font-black text-slate-900 tracking-tight mb-2">Tailored Resume</h2>
         <p className="text-slate-500 font-medium">Your optimized resume is ready for review.</p>
       </div>
-
-      <RecruiterMessage
-        jobTitle={jobTitle}
-        company={company}
-        onJobTitleChange={onJobTitleChange}
-        onCompanyChange={onCompanyChange}
-      />
 
       <fieldset className="mb-6">
         <legend className="mb-3 text-sm font-bold uppercase tracking-wide text-slate-500">Choose a PDF template</legend>
@@ -270,6 +274,18 @@ export default function ResultViewer({
         </div>
         {templateStorageError && (
           <p role="status" className="mt-2 text-sm text-amber-700">{templateStorageError}</p>
+        )}
+        {countryEligibility && (
+          <div role="alert" className="mt-4 flex gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-amber-950">
+            <FiAlertCircle className="mt-0.5 shrink-0 text-xl text-amber-700" aria-hidden="true" />
+            <div>
+              <p className="font-bold">Country eligibility warning</p>
+              <p className="mt-1 text-sm">
+                The job description explicitly indicates that applicants residing in {countryEligibility.evaluatedCountry} may not be eligible.
+                {countryEligibility.reason ? ` ${countryEligibility.reason}` : ''}
+              </p>
+            </div>
+          </div>
         )}
       </fieldset>
 
@@ -295,7 +311,7 @@ export default function ResultViewer({
             document={selectedTemplate === 'current'
               ? <ResumePDFTemplate resumeData={draftResume} />
               : <ResumeWordedPDFTemplate resumeData={draftResume} />}
-            fileName="Hammem_BenYounes_CV.pdf"
+            fileName={fileName}
             className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl transition-all duration-300 font-bold shadow-xl shadow-blue-500/25 active:scale-95"
           >
             {({ loading }) => (
@@ -402,6 +418,13 @@ export default function ResultViewer({
           )}
         </div>
       </div>
+
+      <RecruiterMessage
+        jobTitle={jobTitle}
+        company={company}
+        onJobTitleChange={onJobTitleChange}
+        onCompanyChange={onCompanyChange}
+      />
     </div>
   );
 }

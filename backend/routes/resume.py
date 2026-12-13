@@ -50,6 +50,7 @@ def tailor():
         job_description = request.form.get('job_description', '').strip()
         if not job_description:
             return jsonify({'error': 'Job description is required'}), 400
+        country_of_residence = request.form.get('country_of_residence', '').strip()
 
         raw_text = (
             fetch_google_doc_text(google_doc_url)
@@ -60,16 +61,27 @@ def tailor():
             return jsonify({'error': 'Could not extract text from the file'}), 400
 
         cleaned_text = clean_text(raw_text)
-        tailored_resume = tailor_resume(cleaned_text, job_description)
+        tailored_resume = tailor_resume(cleaned_text, job_description, country_of_residence)
         job_title = tailored_resume.pop('job_title', '')
         company = tailored_resume.pop('company', '')
+        country_eligibility = tailored_resume.pop('country_eligibility', {})
+        if not isinstance(country_eligibility, dict):
+            country_eligibility = {}
+        eligibility_status = country_eligibility.get('status')
+        if eligibility_status not in {'eligible', 'ineligible', 'unclear'}:
+            eligibility_status = 'unclear'
+        eligibility_reason = country_eligibility.get('reason', '')
 
         return jsonify({
             'success': True,
             'original_length': len(cleaned_text),
             'tailored_resume': tailored_resume,
             'job_title': job_title if isinstance(job_title, str) else '',
-            'company': company if isinstance(company, str) else ''
+            'company': company if isinstance(company, str) else '',
+            'country_eligibility': {
+                'status': eligibility_status,
+                'reason': eligibility_reason if isinstance(eligibility_reason, str) else ''
+            }
         })
 
     except GoogleDocsError as e:

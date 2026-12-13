@@ -120,6 +120,10 @@ class GoogleDocsTests(unittest.TestCase):
             "name": "Resume",
             "job_title": "Software Engineer",
             "company": "Acme",
+            "country_eligibility": {
+                "status": "ineligible",
+                "reason": "The posting limits applicants to residents of the United States.",
+            },
         },
     )
     @patch("routes.resume.fetch_google_doc_text", return_value="Resume text")
@@ -129,6 +133,7 @@ class GoogleDocsTests(unittest.TestCase):
             data={
                 "google_doc_url": "https://docs.google.com/document/d/12345678901234567890/edit",
                 "job_description": "Developer",
+                "country_of_residence": "France",
             },
         )
 
@@ -136,6 +141,12 @@ class GoogleDocsTests(unittest.TestCase):
         self.assertEqual(response.json["tailored_resume"], {"name": "Resume"})
         self.assertEqual(response.json["job_title"], "Software Engineer")
         self.assertEqual(response.json["company"], "Acme")
+        self.assertEqual(response.json["country_eligibility"]["status"], "ineligible")
+        self.assertEqual(
+            response.json["country_eligibility"]["reason"],
+            "The posting limits applicants to residents of the United States.",
+        )
+        self.assertNotIn("country_eligibility", response.json["tailored_resume"])
         fetch_doc.assert_called_once_with(
             "https://docs.google.com/document/d/12345678901234567890/edit"
         )
