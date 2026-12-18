@@ -4,10 +4,12 @@ import UploadSection from './components/UploadSection';
 import JobDescriptionInput from './components/JobDescriptionInput';
 import ResultViewer from './components/ResultViewer';
 import CoverLetterResult from './components/CoverLetterResult';
-import { FiCpu, FiAlertCircle } from 'react-icons/fi';
+import { FiCpu, FiAlertCircle, FiX } from 'react-icons/fi';
 
 const GOOGLE_DOCS_URL_STORAGE_KEY = 'resume-tailor.googleDocsUrl';
 const COUNTRY_OF_RESIDENCE_STORAGE_KEY = 'resume-tailor.countryOfResidence';
+const RESUME_LANGUAGE_STORAGE_KEY = 'resume-tailor.resumeLanguage';
+const RESUME_LANGUAGES = ['en', 'fr'];
 const countryCodes = `AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW`.split(' ');
 const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
 const COUNTRIES = countryCodes
@@ -41,10 +43,25 @@ function App() {
       };
     }
   });
+  const [initialResumeLanguageState] = useState(() => {
+    try {
+      const savedLanguage = window.localStorage.getItem(RESUME_LANGUAGE_STORAGE_KEY);
+      return {
+        language: RESUME_LANGUAGES.includes(savedLanguage) ? savedLanguage : 'en',
+        error: null
+      };
+    } catch {
+      return {
+        language: 'en',
+        error: 'Unable to restore the saved resume language from this browser.'
+      };
+    }
+  });
   const [file, setFile] = useState(null);
   const [googleDocsUrl, setGoogleDocsUrl] = useState(initialGoogleDocsState.url);
   const [jobDescription, setJobDescription] = useState('');
   const [countryOfResidence, setCountryOfResidence] = useState(initialCountryState.country);
+  const [resumeLanguage, setResumeLanguage] = useState(initialResumeLanguageState.language);
   const [loading, setLoading] = useState(false);
   const [coverLetterLoading, setCoverLetterLoading] = useState(false);
   const [coverLetter, setCoverLetter] = useState('');
@@ -54,7 +71,7 @@ function App() {
   const [recruiterJobTitle, setRecruiterJobTitle] = useState('');
   const [recruiterCompany, setRecruiterCompany] = useState('');
   const [error, setError] = useState(
-    [initialGoogleDocsState.error, initialCountryState.error].filter(Boolean).join(' ')
+    [initialGoogleDocsState.error, initialCountryState.error, initialResumeLanguageState.error].filter(Boolean).join(' ')
   );
 
   const handleExtractLinkedIn = async (url) => {
@@ -105,6 +122,7 @@ function App() {
     formData.append('job_description', jobDescription);
     const submittedCountryOfResidence = countryOfResidence.trim();
     formData.append('country_of_residence', submittedCountryOfResidence);
+    formData.append('language', resumeLanguage);
 
     try {
       const apiUrl = import.meta.env.VITE_API_URL || '/api';
@@ -176,15 +194,32 @@ function App() {
     : null;
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] py-8 px-4 sm:px-6 lg:h-screen lg:min-h-0 lg:overflow-hidden lg:py-6 lg:px-8 font-sans selection:bg-blue-100 selection:text-blue-900">
+    <div className="min-h-screen bg-[#f8fafc] py-8 px-4 sm:px-6 lg:px-8 font-sans selection:bg-blue-100 selection:text-blue-900">
       {/* Background Decorative Elements */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-[10%] -left-[10%] w-[40%] h-[40%] bg-blue-100/50 blur-[120px] rounded-full" />
         <div className="absolute -bottom-[10%] -right-[10%] w-[40%] h-[40%] bg-indigo-100/50 blur-[120px] rounded-full" />
       </div>
 
-      <div className="max-w-screen-2xl mx-auto relative lg:flex lg:h-full lg:flex-col">
-        <div className="text-center mb-8 lg:mb-5 lg:shrink-0">
+      <div className="max-w-screen-2xl mx-auto relative">
+        {error && (
+          <div
+            role="alert"
+            className="fixed inset-x-4 top-4 z-50 flex items-start gap-3 rounded-2xl border border-red-200 bg-white p-4 text-red-800 shadow-2xl sm:left-auto sm:max-w-lg"
+          >
+            <FiAlertCircle className="mt-0.5 shrink-0 text-xl" aria-hidden="true" />
+            <p className="flex-1 font-medium">{error}</p>
+            <button
+              type="button"
+              onClick={() => setError(null)}
+              aria-label="Dismiss error message"
+              className="shrink-0 rounded-lg p-1 text-red-700 transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-400"
+            >
+              <FiX aria-hidden="true" />
+            </button>
+          </div>
+        )}
+        <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 shadow-2xl shadow-blue-500/30 mb-4 transform hover:scale-110 transition-transform duration-500 lg:w-12 lg:h-12 lg:mb-2">
             <FiCpu className="text-3xl text-white lg:text-2xl" />
           </div>
@@ -194,18 +229,36 @@ function App() {
           <p className="text-base lg:text-sm text-slate-600 max-w-2xl mx-auto leading-relaxed">
             Tailor your resume and create a job-specific cover letter with AI.
           </p>
+          <label htmlFor="resume-language" className="mt-4 inline-flex items-center gap-3 text-sm font-bold text-slate-700">
+            <span>Resume language</span>
+            <select
+              id="resume-language"
+              value={resumeLanguage}
+              onChange={(event) => {
+                const language = event.target.value;
+                setResumeLanguage(language);
+                setResult(null);
+                setCountryEligibility(null);
+                setRecruiterJobTitle('');
+                setRecruiterCompany('');
+                try {
+                  window.localStorage.setItem(RESUME_LANGUAGE_STORAGE_KEY, language);
+                  setError(null);
+                } catch {
+                  setError('Unable to save the resume language in this browser.');
+                }
+              }}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+            >
+              <option value="en">English</option>
+              <option value="fr">French</option>
+            </select>
+          </label>
         </div>
 
-        <div className="grid items-start gap-8 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:grid-rows-1 lg:items-stretch lg:gap-6">
-          <section aria-label="Resume and job inputs" tabIndex={0} className="min-w-0 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
+        <div className="grid items-start gap-8 lg:grid-cols-2 lg:items-stretch lg:gap-6">
+          <section aria-label="Resume and job inputs" tabIndex={0} className="min-w-0">
           <div className="bg-white/80 backdrop-blur-xl rounded-[2.5rem] shadow-2xl shadow-slate-200/60 border border-white p-6 sm:p-10 xl:p-12 transition-all duration-500">
-          {error && (
-            <div className="mb-10 p-5 bg-red-50/80 border border-red-100 text-red-800 rounded-2xl font-medium flex items-center animate-shake">
-              <FiAlertCircle className="mr-3 text-xl flex-shrink-0" />
-              {error}
-            </div>
-          )}
-
           <div className="space-y-10">
             <UploadSection
               file={file}
@@ -338,9 +391,11 @@ function App() {
           </div>
           </section>
 
-          <section aria-label="Generated documents preview" tabIndex={0} className="min-w-0 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
+          <section aria-label="Generated documents preview" tabIndex={0} className="min-w-0">
             <ResultViewer
               tailoredResume={result}
+              language={resumeLanguage}
+              onError={setError}
               loading={loading}
               jobTitle={recruiterJobTitle}
               company={recruiterCompany}
@@ -352,13 +407,15 @@ function App() {
             />
             <CoverLetterResult
               coverLetter={coverLetter}
+              company={recruiterCompany}
               loading={coverLetterLoading}
               onChange={setCoverLetter}
+              onError={setError}
             />
           </section>
         </div>
         
-        <footer className="mt-8 text-center text-slate-400 text-sm font-medium lg:mt-3 lg:shrink-0 lg:text-xs">
+        <footer className="mt-8 text-center text-slate-400 text-sm font-medium">
           Built with advanced AI to help you land your next big role.
         </footer>
       </div>

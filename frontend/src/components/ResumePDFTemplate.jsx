@@ -125,8 +125,33 @@ const ensureString = (val) => {
   return String(val || '');
 };
 
-const ResumePDFTemplate = ({ resumeData }) => {
+const ResumePDFTemplate = ({ resumeData, language = 'en' }) => {
   if (!resumeData) return null;
+  const labels = language === 'fr'
+    ? {
+        email: 'Courriel',
+        phone: 'Téléphone',
+        website: 'Site web',
+        summary: 'Profil professionnel',
+        experience: 'Expérience professionnelle',
+        education: 'Formation',
+        certificationsTrainings: 'Certifications et formations',
+        projects: 'Projets',
+        skills: 'Compétences',
+        languages: 'Langues'
+      }
+    : {
+        email: 'Email',
+        phone: 'Phone',
+        website: 'Website',
+        summary: 'Professional Summary',
+        experience: 'Professional Experience',
+        education: 'Education',
+        certificationsTrainings: 'Certifications & Trainings',
+        projects: 'Projects',
+        skills: 'Skills',
+        languages: 'Languages'
+      };
 
   // Handle case where we still got a string (legacy)
   const isString = typeof resumeData === 'string';
@@ -145,11 +170,11 @@ const ResumePDFTemplate = ({ resumeData }) => {
   const { name, email, phone, linkedin, github, website, summary, experience, education, certifications, trainings, skills, projects, languages } = resumeData;
 
   const contactStr = [
-    email ? `Email: ${email}` : null,
-    phone ? `Phone: ${phone}` : null,
+    email ? `${labels.email}: ${email}` : null,
+    phone ? `${labels.phone}: ${phone}` : null,
     linkedin ? `LinkedIn: ${linkedin}` : null,
     github ? `GitHub: ${github}` : null,
-    website ? `Website: ${website}` : null
+    website ? `${labels.website}: ${website}` : null
   ].filter(Boolean).join(' | ');
 
   return (
@@ -165,7 +190,7 @@ const ResumePDFTemplate = ({ resumeData }) => {
         {/* Summary */}
         {summary && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Professional Summary</Text>
+            <Text style={styles.sectionTitle}>{labels.summary}</Text>
             <Text style={styles.content}>{ensureString(summary)}</Text>
           </View>
         )}
@@ -173,7 +198,7 @@ const ResumePDFTemplate = ({ resumeData }) => {
         {/* Experience */}
         {experience && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Experience</Text>
+            <Text style={styles.sectionTitle}>{labels.experience}</Text>
             {Array.isArray(experience) ? experience.map((item, idx) => {
               if (typeof item === 'string') return renderMarkdownText(item);
               return (
@@ -198,7 +223,7 @@ const ResumePDFTemplate = ({ resumeData }) => {
                         <View style={styles.bulletPoint}>
                           <Text style={styles.bullet}>•</Text>
                           <Text style={styles.bulletText}>
-                            <Text style={{ fontFamily: 'Helvetica-Bold' }}>Skills: </Text>
+                            <Text style={{ fontFamily: 'Helvetica-Bold' }}>{labels.skills}: </Text>
                             {Array.isArray(item.skills) ? item.skills.join(', ') : item.skills}
                           </Text>
                         </View>
@@ -211,7 +236,7 @@ const ResumePDFTemplate = ({ resumeData }) => {
                         <View style={styles.bulletPoint}>
                           <Text style={styles.bullet}>•</Text>
                           <Text style={styles.bulletText}>
-                            <Text style={{ fontFamily: 'Helvetica-Bold' }}>Skills: </Text>
+                            <Text style={{ fontFamily: 'Helvetica-Bold' }}>{labels.skills}: </Text>
                             {Array.isArray(item.skills) ? item.skills.join(', ') : item.skills}
                           </Text>
                         </View>
@@ -227,7 +252,7 @@ const ResumePDFTemplate = ({ resumeData }) => {
         {/* Education */}
         {education && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Education</Text>
+            <Text style={styles.sectionTitle}>{labels.education}</Text>
             {Array.isArray(education) ? education.map((item, idx) => {
               if (typeof item === 'string') return renderMarkdownText(item);
               return (
@@ -255,7 +280,7 @@ const ResumePDFTemplate = ({ resumeData }) => {
         {(certifications && (Array.isArray(certifications) ? certifications.length > 0 : Boolean(certifications))) || 
          (trainings && (Array.isArray(trainings) ? trainings.length > 0 : Boolean(trainings))) ? (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Certifications & Trainings</Text>
+            <Text style={styles.sectionTitle}>{labels.certificationsTrainings}</Text>
             {certifications && Array.isArray(certifications) && certifications.map((item, idx) => (
               <View key={`cert-${idx}`} style={styles.bulletPoint}>
                 <Text style={styles.bullet}>•</Text>
@@ -275,7 +300,7 @@ const ResumePDFTemplate = ({ resumeData }) => {
         {/* Projects */}
         {projects && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Projects</Text>
+            <Text style={styles.sectionTitle}>{labels.projects}</Text>
             {Array.isArray(projects) ? projects.map((item, idx) => {
               if (typeof item === 'string') return renderMarkdownText(item);
               return (
@@ -300,7 +325,7 @@ const ResumePDFTemplate = ({ resumeData }) => {
                         <View style={styles.bulletPoint}>
                           <Text style={styles.bullet}>•</Text>
                           <Text style={styles.bulletText}>
-                            <Text style={{ fontFamily: 'Helvetica-Bold' }}>Skills: </Text>
+                            <Text style={{ fontFamily: 'Helvetica-Bold' }}>{labels.skills}: </Text>
                             {Array.isArray(item.technologies || item.skills) ? (item.technologies || item.skills).join(', ') : (item.technologies || item.skills)}
                           </Text>
                         </View>
@@ -315,7 +340,7 @@ const ResumePDFTemplate = ({ resumeData }) => {
                         <View style={styles.bulletPoint}>
                           <Text style={styles.bullet}>•</Text>
                           <Text style={styles.bulletText}>
-                            <Text style={{ fontFamily: 'Helvetica-Bold' }}>Skills: </Text>
+                            <Text style={{ fontFamily: 'Helvetica-Bold' }}>{labels.skills}: </Text>
                             {Array.isArray(item.technologies || item.skills) ? (item.technologies || item.skills).join(', ') : (item.technologies || item.skills)}
                           </Text>
                         </View>
@@ -330,7 +355,7 @@ const ResumePDFTemplate = ({ resumeData }) => {
         {/* Skills */}
         {skills && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Skills</Text>
+            <Text style={styles.sectionTitle}>{labels.skills}</Text>
             <Text style={styles.content}>{ensureString(skills)}</Text>
           </View>
         )}
@@ -338,7 +363,7 @@ const ResumePDFTemplate = ({ resumeData }) => {
         {/* Languages */}
         {languages && (Array.isArray(languages) ? languages.length > 0 : Boolean(languages)) && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Languages</Text>
+            <Text style={styles.sectionTitle}>{labels.languages}</Text>
             <Text style={styles.content}>{ensureString(languages)}</Text>
           </View>
         )}

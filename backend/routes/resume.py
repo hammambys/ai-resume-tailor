@@ -88,6 +88,9 @@ def tailor():
         if not job_description:
             return jsonify({'error': 'Job description is required'}), 400
         country_of_residence = request.form.get('country_of_residence', '').strip()
+        language = request.form.get('language', 'en').strip().lower()
+        if language not in {'en', 'fr'}:
+            return jsonify({'error': 'Resume language must be English or French.'}), 400
 
         raw_text = (
             fetch_google_doc_text(google_doc_url)
@@ -98,7 +101,7 @@ def tailor():
             return jsonify({'error': 'Could not extract text from the file'}), 400
 
         cleaned_text = clean_text(raw_text)
-        tailored_resume = tailor_resume(cleaned_text, job_description, country_of_residence)
+        tailored_resume = tailor_resume(cleaned_text, job_description, country_of_residence, language)
         job_title = tailored_resume.pop('job_title', '')
         company = tailored_resume.pop('company', '')
         country_eligibility = tailored_resume.pop('country_eligibility', {})

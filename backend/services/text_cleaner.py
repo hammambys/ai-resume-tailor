@@ -19,9 +19,7 @@ def sanitize_generated_resume(value):
 
 
 def clean_text(text: str) -> str:
-    # Remove excessive whitespace and newlines
+    # Normalize excessive whitespace without losing accents in names or source text.
     text = re.sub(r'\n+', '\n', text)
     text = re.sub(r' +', ' ', text)
-    # Remove non-ascii characters to save tokens, keep common punctuation
-    text = re.sub(r'[^\x00-\x7F]+', ' ', text)
     return text.strip()

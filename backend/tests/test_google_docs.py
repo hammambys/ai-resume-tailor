@@ -134,6 +134,7 @@ class GoogleDocsTests(unittest.TestCase):
                 "google_doc_url": "https://docs.google.com/document/d/12345678901234567890/edit",
                 "job_description": "Developer",
                 "country_of_residence": "France",
+                "language": "fr",
             },
         )
 
@@ -149,6 +150,9 @@ class GoogleDocsTests(unittest.TestCase):
         self.assertNotIn("country_eligibility", response.json["tailored_resume"])
         fetch_doc.assert_called_once_with(
             "https://docs.google.com/document/d/12345678901234567890/edit"
+        )
+        _tailor_resume.assert_called_once_with(
+            "Resume text", "Developer", "France", "fr"
         )
 
     def test_tailor_route_requires_exactly_one_resume_source(self):

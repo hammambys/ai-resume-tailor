@@ -2,14 +2,20 @@ import { useState } from 'react';
 import { FiCheck, FiCopy, FiDownload, FiFileText } from 'react-icons/fi';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import CoverLetterPDFTemplate from './CoverLetterPDFTemplate';
+import sanitizeFileNamePart from '../utils/sanitizeFileNamePart';
 
 export default function CoverLetterResult({
   coverLetter,
+  company,
   loading,
-  onChange
+  onChange,
+  onError
 }) {
   const [copied, setCopied] = useState(false);
-  const [copyError, setCopyError] = useState('');
+  const companyFileName = sanitizeFileNamePart(company);
+  const fileName = companyFileName
+    ? `Cover_Letter_${companyFileName}.pdf`
+    : 'Cover_Letter.pdf';
 
   if (!coverLetter && !loading) return null;
 
@@ -17,10 +23,10 @@ export default function CoverLetterResult({
     try {
       await navigator.clipboard.writeText(coverLetter);
       setCopied(true);
-      setCopyError('');
+      onError(null);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setCopyError('Unable to copy the cover letter. Select and copy the text instead.');
+      onError('Unable to copy the cover letter. Select and copy the text instead.');
     }
   };
 
@@ -66,7 +72,7 @@ export default function CoverLetterResult({
             </button>
             <PDFDownloadLink
               document={<CoverLetterPDFTemplate coverLetter={coverLetter} />}
-              fileName="Cover_Letter.pdf"
+              fileName={fileName}
               className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-3 font-bold text-white transition hover:bg-indigo-700"
             >
               {({ loading: preparingPdf }) => (
@@ -77,7 +83,6 @@ export default function CoverLetterResult({
               )}
             </PDFDownloadLink>
           </div>
-          {copyError && <p role="status" className="mt-3 text-right text-sm text-red-700">{copyError}</p>}
         </>
       )}
     </section>

@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FiDownload, FiCopy, FiCheck, FiFileText, FiAlertCircle } from 'react-icons/fi';
 import ReactMarkdown from 'react-markdown';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import ResumePDFTemplate from './ResumePDFTemplate';
 import ResumeWordedPDFTemplate from './ResumeWordedPDFTemplate';
 import RecruiterMessage from './RecruiterMessage';
+import sanitizeFileNamePart from '../utils/sanitizeFileNamePart';
 
 const resumeTemplates = [
   { id: 'current', name: 'Template 1', description: 'Clean, classic single-column layout.' },
@@ -13,26 +14,48 @@ const resumeTemplates = [
 
 const TEMPLATE_STORAGE_KEY = 'resume-tailor.selectedTemplate';
 
-const sanitizeFileNamePart = (value) => String(value || '')
-  .trim()
-  .replace(/[<>:"/\\|?*]/g, '')
-  .split('')
-  .filter((character) => character.charCodeAt(0) >= 32)
-  .join('')
-  .replace(/\s+/g, '_')
-  .replace(/^\.+|\.+$/g, '');
-
 export default function ResultViewer({
   tailoredResume,
+  language = 'en',
   loading,
   jobTitle,
   company,
   countryEligibility,
   onJobTitleChange,
   onCompanyChange,
+  onError,
   coverLetter,
   coverLetterLoading
 }) {
+  const labels = language === 'fr'
+    ? {
+        summary: 'Profil professionnel',
+        experience: 'Expérience professionnelle',
+        education: 'Formation',
+        certifications: 'Certifications',
+        trainings: 'Formations',
+        projects: 'Projets',
+        skills: 'Compétences',
+        languages: 'Langues',
+        email: 'Courriel',
+        phone: 'Téléphone',
+        website: 'Site web',
+        editorName: 'Nom complet'
+      }
+    : {
+        summary: 'Summary',
+        experience: 'Experience',
+        education: 'Education',
+        certifications: 'Certifications',
+        trainings: 'Training',
+        projects: 'Projects',
+        skills: 'Skills',
+        languages: 'Languages',
+        email: 'Email',
+        phone: 'Phone',
+        website: 'Website',
+        editorName: 'Full name'
+      };
   const [copied, setCopied] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [draftResume, setDraftResume] = useState(tailoredResume);
@@ -52,7 +75,10 @@ export default function ResultViewer({
     }
   });
   const [selectedTemplate, setSelectedTemplate] = useState(initialTemplateState.template);
-  const [templateStorageError, setTemplateStorageError] = useState(initialTemplateState.error);
+
+  useEffect(() => {
+    if (initialTemplateState.error) onError(initialTemplateState.error);
+  }, [initialTemplateState.error, onError]);
 
   const ensureString = (val) => {
     if (!val) return '';
@@ -147,24 +173,24 @@ export default function ResultViewer({
 
     const { name, email, phone, linkedin, github, website, summary, experience, education, certifications, trainings, skills, projects, languages } = draftResume;
     const contactItems = [
-      email ? `Email: ${email}` : null,
-      phone ? `Phone: ${phone}` : null,
+      email ? `${labels.email}: ${email}` : null,
+      phone ? `${labels.phone}: ${phone}` : null,
       linkedin ? `LinkedIn: ${linkedin}` : null,
       github ? `GitHub: ${github}` : null,
-      website ? `Website: ${website}` : null
+      website ? `${labels.website}: ${website}` : null
     ].filter(Boolean);
     const contactStr = contactItems.join(' | ');
     return [
       `# ${ensureString(name)}`,
       contactStr,
-      `## Summary\n${ensureString(summary)}`,
-      `## Experience\n${ensureString(experience)}`,
-      `## Education\n${ensureString(education)}`,
-      `## Certifications\n${ensureString(certifications)}`,
-      `## Trainings\n${ensureString(trainings)}`,
-      `## Projects\n${ensureString(projects)}`,
-      `## Skills\n${ensureString(skills)}`,
-      `## Languages\n${ensureString(languages)}`
+      `## ${labels.summary}\n${ensureString(summary)}`,
+      `## ${labels.experience}\n${ensureString(experience)}`,
+      `## ${labels.education}\n${ensureString(education)}`,
+      `## ${labels.certifications}\n${ensureString(certifications)}`,
+      `## ${labels.trainings}\n${ensureString(trainings)}`,
+      `## ${labels.projects}\n${ensureString(projects)}`,
+      `## ${labels.skills}\n${ensureString(skills)}`,
+      `## ${labels.languages}\n${ensureString(languages)}`
     ].filter(Boolean).join('\n\n');
   };
 
@@ -183,9 +209,9 @@ export default function ResultViewer({
     setSelectedTemplate(template);
     try {
       window.localStorage.setItem(TEMPLATE_STORAGE_KEY, template);
-      setTemplateStorageError(null);
+      onError(null);
     } catch {
-      setTemplateStorageError('Unable to save the PDF template in this browser.');
+      onError('Unable to save the PDF template in this browser.');
     }
   };
 
@@ -278,9 +304,6 @@ export default function ResultViewer({
             </button>
           ))}
         </div>
-        {templateStorageError && (
-          <p role="status" className="mt-2 text-sm text-amber-700">{templateStorageError}</p>
-        )}
         {countryEligibility && (
           <div role="alert" className="mt-4 flex gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-amber-950">
             <FiAlertCircle className="mt-0.5 shrink-0 text-xl text-amber-700" aria-hidden="true" />
@@ -315,8 +338,8 @@ export default function ResultViewer({
           </button>
           <PDFDownloadLink
             document={selectedTemplate === 'current'
-              ? <ResumePDFTemplate resumeData={draftResume} />
-              : <ResumeWordedPDFTemplate resumeData={draftResume} />}
+              ? <ResumePDFTemplate resumeData={draftResume} language={language} />
+              : <ResumeWordedPDFTemplate resumeData={draftResume} language={language} />}
             fileName={fileName}
             className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl transition-all duration-300 font-bold shadow-xl shadow-blue-500/25 active:scale-95"
           >
@@ -343,9 +366,9 @@ export default function ResultViewer({
                 <div className="space-y-6">
                   <div className="grid gap-4 sm:grid-cols-2">
                     {[
-                      ['name', 'Full name'],
-                      ['email', 'Email'],
-                      ['phone', 'Phone'],
+                      ['name', labels.editorName],
+                      ['email', labels.email],
+                      ['phone', labels.phone],
                       ['linkedin', 'LinkedIn'],
                       ['github', 'GitHub'],
                       ['website', 'Website']
@@ -388,23 +411,23 @@ export default function ResultViewer({
                     <h1 className="text-4xl font-black text-slate-900 mb-2">{ensureString(draftResume.name)}</h1>
                     <div className="text-slate-600 font-medium">
                       <ReactMarkdown>{[
-                        draftResume.email ? `Email: ${draftResume.email}` : null,
-                        draftResume.phone ? `Phone: ${draftResume.phone}` : null,
+                        draftResume.email ? `${labels.email}: ${draftResume.email}` : null,
+                        draftResume.phone ? `${labels.phone}: ${draftResume.phone}` : null,
                         draftResume.linkedin ? `LinkedIn: ${draftResume.linkedin}` : null,
                         draftResume.github ? `GitHub: ${draftResume.github}` : null,
-                        draftResume.website ? `Website: ${draftResume.website}` : null
+                        draftResume.website ? `${labels.website}: ${draftResume.website}` : null
                       ].filter(Boolean).join(' | ')}</ReactMarkdown>
                     </div>
                   </div>
 
-                  {renderSection("Summary", draftResume.summary)}
-                  {renderSection("Experience", draftResume.experience)}
-                  {renderSection("Education", draftResume.education)}
-                  {renderSection("Certifications", draftResume.certifications)}
-                  {renderSection("Trainings", draftResume.trainings)}
-                  {renderSection("Projects", draftResume.projects)}
-                  {renderSection("Skills", draftResume.skills)}
-                  {renderSection("Languages", draftResume.languages)}
+                  {renderSection(labels.summary, draftResume.summary)}
+                  {renderSection(labels.experience, draftResume.experience)}
+                  {renderSection(labels.education, draftResume.education)}
+                  {renderSection(labels.certifications, draftResume.certifications)}
+                  {renderSection(labels.trainings, draftResume.trainings)}
+                  {renderSection(labels.projects, draftResume.projects)}
+                  {renderSection(labels.skills, draftResume.skills)}
+                  {renderSection(labels.languages, draftResume.languages)}
                 </>
               )}
             </div>
@@ -430,6 +453,7 @@ export default function ResultViewer({
         company={company}
         onJobTitleChange={onJobTitleChange}
         onCompanyChange={onCompanyChange}
+        onError={onError}
       />
     </div>
   );

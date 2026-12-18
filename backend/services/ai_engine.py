@@ -4,17 +4,25 @@ import groq
 import json
 from services.text_cleaner import sanitize_generated_resume
 
-def tailor_resume(resume_text: str, job_description: str, country_of_residence: str = "") -> dict:
+def tailor_resume(
+    resume_text: str,
+    job_description: str,
+    country_of_residence: str = "",
+    language: str = "en",
+) -> dict:
     api_key = os.environ.get("GROQ_API_KEY")
     if not api_key:
         raise ValueError("GROQ_API_KEY environment variable is not set")
         
     client = groq.Groq(api_key=api_key)
     
+    output_language = "French" if language == "fr" else "English"
     prompt = f"""
     Tailor this Resume for the Job Description.
+    Write all resume content in {output_language}. Keep the JSON keys exactly as specified below.
+    Preserve proper nouns, company and institution names, product names, URLs, and technical skill names.
     Return the response as a JSON object with the following keys:
-    - "job_title": The exact job title from the job description, or an empty string if it is not stated.
+    - "job_title": The job title from the job description translated into {output_language}, or an empty string if it is not stated.
     - "company": The hiring company name from the job description, or an empty string if it is not stated.
     - "country_eligibility": An object with "status" ("eligible", "ineligible", or "unclear") and "reason".
       Compare the applicant's country of residence with explicit geographic eligibility restrictions in the job description.
@@ -29,20 +37,22 @@ def tailor_resume(resume_text: str, job_description: str, country_of_residence: 
     - "github": GitHub profile link or handle (if available, otherwise empty string).
     - "website": Personal portfolio or website URL (if available, otherwise empty string).
     - "summary": Rewritten summary based on the job description with 3-4 sentences.
-    - "experience": List of all work experiences (don't skip any job). Each object must have "company", "role", "location", "duration", "responsibilities" (list of strings of rewritten responsibilities tailored for this job, with action verbs and quantified achievements where possible). For every role, use the most relevant supported keywords and responsibility phrases from the job description directly inside these responsibility bullets, without changing the original facts, and include "skills" (list of strings of technologies used in this job).
-    - "education": List of all education details (unchanged). Each object must have "institution", "degree", "location", and "duration".
+    - "experience": List of all work experiences (don't skip any job). Each object must have "company", "role" (translated into {output_language}), "location", "duration", "responsibilities" (list of strings of rewritten responsibilities tailored for this job, with action verbs and quantified achievements where possible). For every role, use the most relevant supported keywords and responsibility phrases from the job description directly inside these responsibility bullets, without changing the original facts, and include "skills" (list of strings of technologies used in this job).
+    - "education": List of all education details, preserving every fact while translating descriptive text. Each object must have "institution", "degree", "location", and "duration".
     - "certifications": List of certifications (if available, otherwise empty list). Include only certifications that align with the job description. Each string should include certification name and issuing organization if available, formatted like "Certification Name, Issuing Organization".
     - "trainings": List of trainings (if available, otherwise empty list). Include only trainings that align with the job description. Each string should include training name and issuing organization if available, formatted like "Training Name, Issuing Organization".
     - "skills": List of skills. Choose the 10 most relevant skills to this job.
-    - "projects": List of projects. Choose the 3 most relevant projects to this job. Each object must have "name", "description", and "skills" (list of strings of specific tools, languages, and technologies used in this project).
+    - "projects": List of projects. Choose the 3 most relevant projects to this job. Each object must have "name" (translated into {output_language}), "description", and "skills" (list of strings of specific tools, languages, and technologies used in this project).
     - "languages": List of languages (if available, otherwise empty list). Each object must have "name" and "proficiency".
     
     Rules:
     - Do not guess the job title or company. Use an empty string if either cannot be identified from the job description.
     - Never use an em dash or en dash. Use a hyphen (-) instead.
+    - Translate the "job_title" value, each "experience" "role", and every "projects" "name" into {output_language}, even when the source wording is in another language. Translate descriptive wording while preserving embedded product, organization, and technical names.
     - No hallucinations.
     - Don't invent any information.
     - No lying or misleading information.
+    - Keep all facts accurate while writing the resume content in {output_language}.
 
     Resume: {resume_text}
     Applicant's country of residence: {country_of_residence}

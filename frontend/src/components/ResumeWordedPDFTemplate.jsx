@@ -128,8 +128,33 @@ const renderTextSection = (title, content) => {
   );
 };
 
-const ResumeWordedPDFTemplate = ({ resumeData }) => {
+const ResumeWordedPDFTemplate = ({ resumeData, language = 'en' }) => {
   if (!resumeData) return null;
+  const labels = language === 'fr'
+    ? {
+        summary: 'Profil professionnel',
+        experience: 'Expérience professionnelle',
+        education: 'Formation',
+        projects: 'Projets',
+        additionalInformation: 'Informations complémentaires',
+        technicalSkills: 'Compétences techniques',
+        languages: 'Langues',
+        certifications: 'Certifications',
+        training: 'Formations',
+        skills: 'Compétences'
+      }
+    : {
+        summary: 'Professional Summary',
+        experience: 'Professional Experience',
+        education: 'Education',
+        projects: 'Projects',
+        additionalInformation: 'Additional Information',
+        technicalSkills: 'Technical Skills',
+        languages: 'Languages',
+        certifications: 'Certifications',
+        training: 'Training',
+        skills: 'Skills'
+      };
 
   if (typeof resumeData === 'string') {
     return (
@@ -155,11 +180,11 @@ const ResumeWordedPDFTemplate = ({ resumeData }) => {
           {contact ? <Text style={styles.contact}>{contact}</Text> : null}
         </View>
 
-        {renderTextSection('Professional Summary', summary)}
+        {renderTextSection(labels.summary, summary)}
 
         {hasContent(experience) && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Professional Experience</Text>
+            <Text style={styles.sectionTitle}>{labels.experience}</Text>
             {Array.isArray(experience) ? experience.map((item, index) => {
               if (typeof item === 'string') {
                 return <View key={index} style={styles.entry}>{renderBulletList(item)}</View>;
@@ -181,7 +206,7 @@ const ResumeWordedPDFTemplate = ({ resumeData }) => {
                   ) : null}
                   {item.responsibilities ? renderBulletList(item.responsibilities) : null}
                   {item.skills ? (
-                    <Text style={styles.body}>Skills: {toText(item.skills)}</Text>
+                    <Text style={styles.body}>{labels.skills}: {toText(item.skills)}</Text>
                   ) : null}
                 </View>
               );
@@ -191,7 +216,7 @@ const ResumeWordedPDFTemplate = ({ resumeData }) => {
 
         {hasContent(education) && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Education</Text>
+            <Text style={styles.sectionTitle}>{labels.education}</Text>
             {Array.isArray(education) ? education.map((item, index) => {
               if (typeof item === 'string') {
                 return <View key={index} style={styles.entry}>{renderBulletList(item)}</View>;
@@ -218,7 +243,7 @@ const ResumeWordedPDFTemplate = ({ resumeData }) => {
 
         {hasContent(projects) && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Projects</Text>
+            <Text style={styles.sectionTitle}>{labels.projects}</Text>
             {Array.isArray(projects) ? projects.map((item, index) => {
               if (typeof item === 'string') {
                 return <View key={index} style={styles.entry}>{renderBulletList(item)}</View>;
@@ -229,7 +254,7 @@ const ResumeWordedPDFTemplate = ({ resumeData }) => {
                   <Text style={styles.entryTitle}>{item.name || item.title}</Text>
                   {renderBulletList(details)}
                   {(item.technologies || item.skills) ? (
-                    <Text style={styles.body}>Skills: {toText(item.technologies || item.skills)}</Text>
+                    <Text style={styles.body}>{labels.skills}: {toText(item.technologies || item.skills)}</Text>
                   ) : null}
                 </View>
               );
@@ -239,11 +264,11 @@ const ResumeWordedPDFTemplate = ({ resumeData }) => {
 
         {[skills, languages, certifications, trainings].some(hasContent) && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Additional Information</Text>
-            {hasContent(skills) ? <Text style={styles.body}>Technical Skills: {toText(skills)}</Text> : null}
-            {hasContent(languages) ? <Text style={styles.body}>Languages: {toText(languages)}</Text> : null}
-            {hasContent(certifications) ? <Text style={styles.body}>Certifications: {toText(certifications)}</Text> : null}
-            {hasContent(trainings) ? <Text style={styles.body}>Training: {toText(trainings)}</Text> : null}
+            <Text style={styles.sectionTitle}>{labels.additionalInformation}</Text>
+            {hasContent(skills) ? <Text style={styles.body}>{labels.technicalSkills}: {toText(skills)}</Text> : null}
+            {hasContent(languages) ? <Text style={styles.body}>{labels.languages}: {toText(languages)}</Text> : null}
+            {hasContent(certifications) ? <Text style={styles.body}>{labels.certifications}: {toText(certifications)}</Text> : null}
+            {hasContent(trainings) ? <Text style={styles.body}>{labels.training}: {toText(trainings)}</Text> : null}
           </View>
         )}
       </Page>

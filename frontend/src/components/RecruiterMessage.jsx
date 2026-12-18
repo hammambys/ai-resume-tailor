@@ -6,12 +6,12 @@ export default function RecruiterMessage({
   jobTitle,
   company,
   onJobTitleChange,
-  onCompanyChange
+  onCompanyChange,
+  onError
 }) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [message, setMessage] = useState('');
   const [copied, setCopied] = useState(false);
-  const [copyError, setCopyError] = useState('');
 
   const generateMessage = () => {
     setMessage(
@@ -20,17 +20,17 @@ export default function RecruiterMessage({
         .replaceAll('[Company]', company.trim())
     );
     setCopied(false);
-    setCopyError('');
+    onError(null);
   };
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(message);
       setCopied(true);
-      setCopyError('');
+      onError(null);
     } catch {
       setCopied(false);
-      setCopyError('Unable to copy the message. Please select and copy it manually.');
+      onError('Unable to copy the message. Please select and copy it manually.');
     }
   };
 
@@ -38,7 +38,7 @@ export default function RecruiterMessage({
     setter(event.target.value);
     setMessage('');
     setCopied(false);
-    setCopyError('');
+    onError(null);
   };
 
   return (
@@ -116,7 +116,6 @@ export default function RecruiterMessage({
               {copied ? <FiCheck className="mr-2 text-emerald-600" /> : <FiCopy className="mr-2" />}
               {copied ? 'Copied!' : 'Copy message'}
             </button>
-            {copyError && <p role="alert" className="mt-2 text-sm text-red-700">{copyError}</p>}
           </div>
         )}
       </div>
