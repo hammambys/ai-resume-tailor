@@ -1,58 +1,71 @@
 import React from 'react';
-import { Document, Page, Text, View, StyleSheet, Font } from '@react-pdf/renderer';
+import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 
 // Create styles for the PDF
 const styles = StyleSheet.create({
   page: {
     flexDirection: 'column',
     backgroundColor: '#FFFFFF',
-    padding: 30,
+    paddingVertical: 20,
+    paddingHorizontal: 30,
     fontFamily: 'Helvetica',
   },
   header: {
-    marginBottom: 10,
+    marginBottom: 5,
+    paddingBottom: 3,
+    borderBottomWidth: 2,
+    borderBottomColor: '#1D4ED8',
   },
   name: {
-    fontSize: 24,
+    fontSize: 26,
     fontFamily: 'Helvetica-Bold',
-    textAlign: 'center',
-    marginBottom: 5,
-  },
-  contact: {
-    fontSize: 10,
-    textAlign: 'center',
-    color: '#333333',
-  },
-  section: {
-    marginBottom: 10,
-  },
-  sectionTitle: {
-    fontSize: 12,
-    fontFamily: 'Helvetica-Bold',
-    marginBottom: 3,
-    borderBottomWidth: 1,
-    borderBottomColor: '#CCCCCC',
-    borderBottomStyle: 'solid',
-    paddingBottom: 1,
-    textTransform: 'uppercase',
-  },
-  content: {
-    fontSize: 10,
-    lineHeight: 1.5,
-  },
-  bulletPoint: {
-    flexDirection: 'row',
+    textAlign: 'left',
+    color: '#0F172A',
     marginBottom: 2,
   },
-  bullet: {
-    width: 15,
+  contact: {
+    fontSize: 9.5,
+    textAlign: 'left',
+    color: '#475569',
+    lineHeight: 1.5,
+  },
+  section: {
+    marginBottom: 8,
+  },
+  sectionTitle: {
     fontSize: 10,
+    fontFamily: 'Helvetica-Bold',
+    color: '#1D4ED8',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    borderBottomWidth: 0.6,
+    borderBottomColor: '#CBD5E1',
+    paddingBottom: 2,
+    marginBottom: 5,
+  },
+  entryTitle: {
+    fontSize: 10.5,
+    fontFamily: 'Helvetica-Bold',
+    color: '#0F172A',
+    lineHeight: 1.45,
+  },
+  entryMeta: {
+    fontSize: 9.5,
+    color: '#475569',
+    lineHeight: 1.4,
+    marginBottom: 1,
+  },
+  content: {
+    fontSize: 10.5,
+    lineHeight: 1.55,
+    color: '#1F2937',
   },
   bulletText: {
-    flex: 1,
-    fontSize: 10,
-    lineHeight: 1.5,
-  }
+    fontSize: 10.5,
+    lineHeight: 1.55,
+    marginBottom: 2,
+    color: '#1F2937',
+  },
 });
 
 // Helper to parse simple markdown lists
@@ -79,12 +92,7 @@ const renderMarkdownText = (text) => {
 
     // Check if it's a list item
     if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-      return (
-        <View key={index} style={styles.bulletPoint}>
-          <Text style={styles.bullet}>•</Text>
-          <Text style={styles.bulletText}>{renderInlineMarkdown(trimmed.substring(2))}</Text>
-        </View>
-      );
+      return <Text key={index} style={styles.bulletText}>- {renderInlineMarkdown(trimmed.substring(2))}</Text>;
     }
 
     // Check if it's a bold header (like **Job Title**)
@@ -97,10 +105,10 @@ const renderMarkdownText = (text) => {
 
     // Ignore markdown headers inside sections to keep it clean
     if (trimmed.startsWith('### ')) {
-      return <Text key={index} style={{ ...styles.content, fontFamily: 'Helvetica-Bold', marginTop: 5 }}>{trimmed.substring(4)}</Text>;
+      return <Text key={index} style={{ ...styles.content, fontFamily: 'Helvetica-Bold', marginTop: 1 }}>{trimmed.substring(4)}</Text>;
     }
     if (trimmed.startsWith('## ')) {
-      return <Text key={index} style={{ ...styles.content, fontFamily: 'Helvetica-Bold', marginTop: 8 }}>{trimmed.substring(3)}</Text>;
+      return <Text key={index} style={{ ...styles.content, fontFamily: 'Helvetica-Bold', marginTop: 2 }}>{trimmed.substring(3)}</Text>;
     }
     if (trimmed.startsWith('# ')) return null; // handled in titles
 
@@ -125,6 +133,10 @@ const ensureString = (val) => {
   return String(val || '');
 };
 
+const hasContent = (value) => (
+  Array.isArray(value) ? value.length > 0 : Boolean(value)
+);
+
 const ResumePDFTemplate = ({ resumeData, language = 'en' }) => {
   if (!resumeData) return null;
   const labels = language === 'fr'
@@ -135,10 +147,12 @@ const ResumePDFTemplate = ({ resumeData, language = 'en' }) => {
         summary: 'Profil professionnel',
         experience: 'Expérience professionnelle',
         education: 'Formation',
-        certificationsTrainings: 'Certifications et formations',
+        certifications: 'Certifications',
+        trainings: 'Formations',
         projects: 'Projets',
         skills: 'Compétences',
-        languages: 'Langues'
+        languages: 'Langues',
+        interests: "Centres d'intérêt"
       }
     : {
         email: 'Email',
@@ -147,10 +161,12 @@ const ResumePDFTemplate = ({ resumeData, language = 'en' }) => {
         summary: 'Professional Summary',
         experience: 'Professional Experience',
         education: 'Education',
-        certificationsTrainings: 'Certifications & Trainings',
+        certifications: 'Certifications',
+        trainings: 'Training',
         projects: 'Projects',
         skills: 'Skills',
-        languages: 'Languages'
+        languages: 'Languages',
+        interests: 'Interests'
       };
 
   // Handle case where we still got a string (legacy)
@@ -167,15 +183,15 @@ const ResumePDFTemplate = ({ resumeData, language = 'en' }) => {
     );
   }
 
-  const { name, email, phone, linkedin, github, website, summary, experience, education, certifications, trainings, skills, projects, languages } = resumeData;
+  const { name, email, phone, linkedin, github, website, summary, experience, education, certifications, trainings, skills, projects, languages, interests } = resumeData;
 
-  const contactStr = [
+  const contactItems = [
     email ? `${labels.email}: ${email}` : null,
     phone ? `${labels.phone}: ${phone}` : null,
     linkedin ? `LinkedIn: ${linkedin}` : null,
     github ? `GitHub: ${github}` : null,
     website ? `${labels.website}: ${website}` : null
-  ].filter(Boolean).join(' | ');
+  ].filter(Boolean);
 
   return (
     <Document>
@@ -184,7 +200,9 @@ const ResumePDFTemplate = ({ resumeData, language = 'en' }) => {
         {/* Header */}
         <View style={styles.header}>
           <Text style={styles.name}>{ensureString(name)}</Text>
-          <Text style={styles.contact}>{contactStr}</Text>
+          {contactItems.length > 0 && (
+            <Text style={styles.contact}>{contactItems.join(' | ')}</Text>
+          )}
         </View>
 
         {/* Summary */}
@@ -196,50 +214,41 @@ const ResumePDFTemplate = ({ resumeData, language = 'en' }) => {
         )}
 
         {/* Experience */}
-        {experience && (
+        {hasContent(experience) && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{labels.experience}</Text>
             {Array.isArray(experience) ? experience.map((item, idx) => {
               if (typeof item === 'string') return renderMarkdownText(item);
               return (
                 <React.Fragment key={idx}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2, marginTop: idx === 0 ? 0 : 6 }}>
-                    <Text style={{ ...styles.content, fontFamily: 'Helvetica-Bold' }}>
-                      {item.role || item.title} {item.company ? `, ${item.company}` : ''}
-                    </Text>
-                    <Text style={{ ...styles.content, color: '#666666' }}>
+                  <Text style={{ ...styles.entryTitle, marginTop: idx === 0 ? 0 : 4 }}>
+                    {[item.role || item.title, item.company].filter(Boolean).join(' - ')}
+                  </Text>
+                  {[item.location, item.duration].filter(Boolean).length > 0 && (
+                    <Text style={styles.entryMeta}>
                       {[item.location, item.duration].filter(Boolean).join(' | ')}
                     </Text>
-                  </View>
+                  )}
                   {item.responsibilities && Array.isArray(item.responsibilities) ? (
                     <>
                       {item.responsibilities.map((resp, rIdx) => (
-                        <View key={rIdx} style={styles.bulletPoint}>
-                          <Text style={styles.bullet}>•</Text>
-                          <Text style={styles.bulletText}>{resp}</Text>
-                        </View>
+                        <Text key={rIdx} style={styles.bulletText}>- {resp}</Text>
                       ))}
                       {item.skills && (
-                        <View style={styles.bulletPoint}>
-                          <Text style={styles.bullet}>•</Text>
-                          <Text style={styles.bulletText}>
-                            <Text style={{ fontFamily: 'Helvetica-Bold' }}>{labels.skills}: </Text>
-                            {Array.isArray(item.skills) ? item.skills.join(', ') : item.skills}
-                          </Text>
-                        </View>
+                        <Text style={styles.bulletText}>
+                          <Text style={{ fontFamily: 'Helvetica-Bold' }}>{labels.skills}: </Text>
+                          {Array.isArray(item.skills) ? item.skills.join(', ') : item.skills}
+                        </Text>
                       )}
                     </>
                   ) : item.responsibilities ? (
                     <>
                       {renderMarkdownText(String(item.responsibilities))}
                       {item.skills && (
-                        <View style={styles.bulletPoint}>
-                          <Text style={styles.bullet}>•</Text>
-                          <Text style={styles.bulletText}>
-                            <Text style={{ fontFamily: 'Helvetica-Bold' }}>{labels.skills}: </Text>
-                            {Array.isArray(item.skills) ? item.skills.join(', ') : item.skills}
-                          </Text>
-                        </View>
+                        <Text style={styles.bulletText}>
+                          <Text style={{ fontFamily: 'Helvetica-Bold' }}>{labels.skills}: </Text>
+                          {Array.isArray(item.skills) ? item.skills.join(', ') : item.skills}
+                        </Text>
                       )}
                     </>
                   ) : null}
@@ -250,24 +259,19 @@ const ResumePDFTemplate = ({ resumeData, language = 'en' }) => {
         )}
 
         {/* Education */}
-        {education && (
+        {hasContent(education) && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{labels.education}</Text>
             {Array.isArray(education) ? education.map((item, idx) => {
               if (typeof item === 'string') return renderMarkdownText(item);
               return (
                 <React.Fragment key={idx}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2, marginTop: idx === 0 ? 0 : 5 }}>
-                    <Text style={{ ...styles.content, fontFamily: 'Helvetica-Bold' }}>
-                      {item.degree || item.title}
-                    </Text>
-                    <Text style={{ ...styles.content, color: '#666666' }}>
+                  <Text style={{ ...styles.entryTitle, marginTop: idx === 0 ? 0 : 4 }}>
+                    {[item.degree || item.title, item.institution].filter(Boolean).join(' - ')}
+                  </Text>
+                  {[item.location, item.duration].filter(Boolean).length > 0 && (
+                    <Text style={styles.entryMeta}>
                       {[item.location, item.duration].filter(Boolean).join(' | ')}
-                    </Text>
-                  </View>
-                  {item.institution && (
-                    <Text style={{ ...styles.content, color: '#333333' }}>
-                      {item.institution}
                     </Text>
                   )}
                 </React.Fragment>
@@ -276,74 +280,59 @@ const ResumePDFTemplate = ({ resumeData, language = 'en' }) => {
           </View>
         )}
 
-        {/* Certifications & Trainings */}
-        {(certifications && (Array.isArray(certifications) ? certifications.length > 0 : Boolean(certifications))) || 
-         (trainings && (Array.isArray(trainings) ? trainings.length > 0 : Boolean(trainings))) ? (
+        {/* Certifications */}
+        {hasContent(certifications) && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>{labels.certificationsTrainings}</Text>
-            {certifications && Array.isArray(certifications) && certifications.map((item, idx) => (
-              <View key={`cert-${idx}`} style={styles.bulletPoint}>
-                <Text style={styles.bullet}>•</Text>
-                <Text style={styles.bulletText}>{item}</Text>
-              </View>
-            ))}
-            {certifications && !Array.isArray(certifications) && renderMarkdownText(String(certifications))}
-            {trainings && Array.isArray(trainings) && trainings.map((item, idx) => (
-              <View key={`train-${idx}`} style={styles.bulletPoint}>
-                <Text style={styles.bullet}>•</Text>
-                <Text style={styles.bulletText}>{item}</Text>
-              </View>
-            ))}
-            {trainings && !Array.isArray(trainings) && renderMarkdownText(String(trainings))}
+            <Text style={styles.sectionTitle}>{labels.certifications}</Text>
+            {Array.isArray(certifications)
+              ? certifications.map((item, idx) => <Text key={idx} style={styles.bulletText}>- {ensureString(item)}</Text>)
+              : renderMarkdownText(String(certifications))}
           </View>
-        ) : null}
+        )}
+
+        {/* Training */}
+        {hasContent(trainings) && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>{labels.trainings}</Text>
+            {Array.isArray(trainings)
+              ? trainings.map((item, idx) => <Text key={idx} style={styles.bulletText}>- {ensureString(item)}</Text>)
+              : renderMarkdownText(String(trainings))}
+          </View>
+        )}
         {/* Projects */}
-        {projects && (
+        {hasContent(projects) && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{labels.projects}</Text>
             {Array.isArray(projects) ? projects.map((item, idx) => {
               if (typeof item === 'string') return renderMarkdownText(item);
               return (
                 <React.Fragment key={idx}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2, marginTop: idx === 0 ? 0 : 5 }}>
-                    <Text style={{ ...styles.content, fontFamily: 'Helvetica-Bold' }}>
-                      {item.name}
-                    </Text>
-                    <Text style={{ ...styles.content, color: '#666666' }}>
-                      {[item.duration].filter(Boolean).join(' | ')}
-                    </Text>
-                  </View>
+                  <Text style={{ ...styles.entryTitle, marginTop: idx === 0 ? 0 : 4 }}>
+                    {item.name}
+                  </Text>
+                  {item.duration && <Text style={styles.entryMeta}>{item.duration}</Text>}
                   {item.description && Array.isArray(item.description) ? (
                     <>
                       {item.description.map((desc, dIdx) => (
-                        <View key={dIdx} style={styles.bulletPoint}>
-                          <Text style={styles.bullet}>•</Text>
-                          <Text style={styles.bulletText}>{desc}</Text>
-                        </View>
+                        <Text key={dIdx} style={styles.bulletText}>- {desc}</Text>
                       ))}
                       {(item.technologies || item.skills) && (
-                        <View style={styles.bulletPoint}>
-                          <Text style={styles.bullet}>•</Text>
-                          <Text style={styles.bulletText}>
-                            <Text style={{ fontFamily: 'Helvetica-Bold' }}>{labels.skills}: </Text>
-                            {Array.isArray(item.technologies || item.skills) ? (item.technologies || item.skills).join(', ') : (item.technologies || item.skills)}
-                          </Text>
-                        </View>
+                        <Text style={styles.bulletText}>
+                          <Text style={{ fontFamily: 'Helvetica-Bold' }}>{labels.skills}: </Text>
+                          {Array.isArray(item.technologies || item.skills) ? (item.technologies || item.skills).join(', ') : (item.technologies || item.skills)}
+                        </Text>
                       )}
                     </>
                   ) : item.description ? (
                     <>
-                      <Text style={{ ...styles.content, color: '#333333', marginBottom: (item.technologies || item.skills) ? 4 : 0 }}>
+                      <Text style={{ ...styles.content, color: '#333333', marginBottom: (item.technologies || item.skills) ? 1 : 0 }}>
                         {item.description}
                       </Text>
                       {(item.technologies || item.skills) && (
-                        <View style={styles.bulletPoint}>
-                          <Text style={styles.bullet}>•</Text>
-                          <Text style={styles.bulletText}>
-                            <Text style={{ fontFamily: 'Helvetica-Bold' }}>{labels.skills}: </Text>
-                            {Array.isArray(item.technologies || item.skills) ? (item.technologies || item.skills).join(', ') : (item.technologies || item.skills)}
-                          </Text>
-                        </View>
+                        <Text style={styles.bulletText}>
+                          <Text style={{ fontFamily: 'Helvetica-Bold' }}>{labels.skills}: </Text>
+                          {Array.isArray(item.technologies || item.skills) ? (item.technologies || item.skills).join(', ') : (item.technologies || item.skills)}
+                        </Text>
                       )}
                     </>
                   ) : null}
@@ -352,19 +341,25 @@ const ResumePDFTemplate = ({ resumeData, language = 'en' }) => {
             }) : renderMarkdownText(ensureString(projects))}
           </View>
         )}
-        {/* Skills */}
-        {skills && (
+        {hasContent(skills) && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{labels.skills}</Text>
             <Text style={styles.content}>{ensureString(skills)}</Text>
           </View>
         )}
-
         {/* Languages */}
-        {languages && (Array.isArray(languages) ? languages.length > 0 : Boolean(languages)) && (
+        {hasContent(languages) && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{labels.languages}</Text>
             <Text style={styles.content}>{ensureString(languages)}</Text>
+          </View>
+        )}
+        {hasContent(interests) && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>{labels.interests}</Text>
+            {Array.isArray(interests)
+              ? interests.map((item, index) => <Text key={index} style={styles.bulletText}>- {ensureString(item)}</Text>)
+              : renderMarkdownText(ensureString(interests))}
           </View>
         )}
       </Page>

@@ -20,11 +20,11 @@ export default function UploadSection({ onFileUpload, file }) {
   });
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-2xl font-bold text-slate-800 tracking-tight">1. Upload Resume</h2>
+    <div className="flex h-full flex-col space-y-4">
+      <h2 className="min-h-8 text-2xl font-bold leading-8 text-slate-800 tracking-tight">1. Upload Resume</h2>
       <div 
         {...getRootProps()} 
-        className={`relative overflow-hidden border-2 border-dashed rounded-[2rem] p-12 text-center cursor-pointer transition-all duration-500 group ${
+        className={`relative flex min-h-72 flex-1 items-center justify-center overflow-hidden border-2 border-dashed rounded-[2rem] p-8 text-center cursor-pointer transition-all duration-500 group ${
           isDragActive 
             ? 'border-blue-500 bg-blue-50/50 scale-[1.01]' 
             : 'border-slate-200 bg-slate-50/30 hover:border-blue-400 hover:bg-white hover:shadow-2xl hover:shadow-blue-500/5'

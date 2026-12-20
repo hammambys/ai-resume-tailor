@@ -42,13 +42,15 @@ def tailor_resume(
     - "certifications": List of certifications (if available, otherwise empty list). Include only certifications that align with the job description. Each string should include certification name and issuing organization if available, formatted like "Certification Name, Issuing Organization".
     - "trainings": List of trainings (if available, otherwise empty list). Include only trainings that align with the job description. Each string should include training name and issuing organization if available, formatted like "Training Name, Issuing Organization".
     - "skills": List of skills. Choose the 10 most relevant skills to this job.
-    - "projects": List of projects. Choose the 3 most relevant projects to this job. Each object must have "name" (translated into {output_language}), "description", and "skills" (list of strings of specific tools, languages, and technologies used in this project).
+    - "projects": List of projects. Choose the 3 most relevant projects to this job. Each object must have "name" (copied literally from the resume, with its exact capitalization and all qualifiers), "description", and "skills" (list of strings of specific tools, languages, and technologies used in this project).
     - "languages": List of languages (if available, otherwise empty list). Each object must have "name" and "proficiency".
+    - "interests": List 2-4 concise personal hobbies or activities relevant to the job description. Use short labels such as "Reading", "Coding", "Hackathons and tech meetups". Prefer hobbies stated in the resume; if none are stated, generate generic JD-aligned activity suggestions for the applicant to review. Activities like coding and attending tech meetups are valid interests, but do not list tools, technologies, professional skills, or job responsibilities.
+    - "interests_are_suggestions": Boolean. Set to true when any listed interest is a generated suggestion rather than a hobby explicitly stated in the resume; otherwise false.
     
     Rules:
     - Do not guess the job title or company. Use an empty string if either cannot be identified from the job description.
     - Never use an em dash or en dash. Use a hyphen (-) instead.
-    - Translate the "job_title" value, each "experience" "role", and every "projects" "name" into {output_language}, even when the source wording is in another language. Translate descriptive wording while preserving embedded product, organization, and technical names.
+    - Translate the "job_title" value and each "experience" "role" into {output_language}. Preserve every "projects" "name" literally: copy the exact project name from the resume, including capitalization, parentheses, qualifiers, and all other text. Never translate, shorten, paraphrase, or remove any part of a project name.
     - No hallucinations.
     - Don't invent any information.
     - No lying or misleading information.
@@ -96,7 +98,9 @@ def tailor_resume(
             "trainings": [],
             "skills": "",
             "projects": "",
-            "languages": []
+            "languages": [],
+            "interests": [],
+            "interests_are_suggestions": False
         }
 
 

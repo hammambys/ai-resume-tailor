@@ -136,6 +136,7 @@ const ResumeWordedPDFTemplate = ({ resumeData, language = 'en' }) => {
         experience: 'Expérience professionnelle',
         education: 'Formation',
         projects: 'Projets',
+        interests: "Centres d'intérêt",
         additionalInformation: 'Informations complémentaires',
         technicalSkills: 'Compétences techniques',
         languages: 'Langues',
@@ -148,6 +149,7 @@ const ResumeWordedPDFTemplate = ({ resumeData, language = 'en' }) => {
         experience: 'Professional Experience',
         education: 'Education',
         projects: 'Projects',
+        interests: 'Interests',
         additionalInformation: 'Additional Information',
         technicalSkills: 'Technical Skills',
         languages: 'Languages',
@@ -168,7 +170,7 @@ const ResumeWordedPDFTemplate = ({ resumeData, language = 'en' }) => {
 
   const {
     name, email, phone, linkedin, github, website, summary,
-    experience, education, certifications, trainings, skills, projects, languages,
+    experience, education, certifications, trainings, skills, projects, languages, interests,
   } = resumeData;
   const contact = [email, phone, linkedin, github, website].filter(Boolean).join(' | ');
 
@@ -271,6 +273,8 @@ const ResumeWordedPDFTemplate = ({ resumeData, language = 'en' }) => {
             {hasContent(trainings) ? <Text style={styles.body}>{labels.training}: {toText(trainings)}</Text> : null}
           </View>
         )}
+
+        {renderTextSection(labels.interests, interests)}
       </Page>
     </Document>
   );

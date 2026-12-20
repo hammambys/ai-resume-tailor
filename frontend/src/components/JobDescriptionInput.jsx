@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
-export default function JobDescriptionInput({ value, onChange, onExtractLinkedIn, extracting }) {
-  const [linkedinUrl, setLinkedinUrl] = useState('');
+export default function JobDescriptionInput({ value, onChange, onExtractJobPage, extracting }) {
+  const [jobPageUrl, setJobPageUrl] = useState('');
 
   return (
     <div className="space-y-4">
@@ -12,22 +12,22 @@ export default function JobDescriptionInput({ value, onChange, onExtractLinkedIn
         </span>
       </div>
       <div className="space-y-3 rounded-2xl border border-blue-100 bg-blue-50/50 p-5">
-        <label htmlFor="linkedin-job-url" className="block">
-          <span className="mb-2 block text-sm font-bold text-slate-700">Use a LinkedIn job link instead</span>
+        <label htmlFor="job-page-url" className="block">
+          <span className="mb-2 block text-sm font-bold text-slate-700">Extract from a job page link</span>
           <input
-            id="linkedin-job-url"
+            id="job-page-url"
             type="url"
-            value={linkedinUrl}
-            onChange={(event) => setLinkedinUrl(event.target.value)}
-            placeholder="https://www.linkedin.com/jobs/view/..."
+            value={jobPageUrl}
+            onChange={(event) => setJobPageUrl(event.target.value)}
+            placeholder="https://company.com/careers/job-posting"
             autoComplete="url"
             className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
           />
         </label>
         <button
           type="button"
-          onClick={() => onExtractLinkedIn(linkedinUrl)}
-          disabled={extracting || !linkedinUrl.trim()}
+          onClick={() => onExtractJobPage(jobPageUrl)}
+          disabled={extracting || !jobPageUrl.trim()}
           className="rounded-xl bg-blue-600 px-4 py-2 font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-400"
         >
           {extracting ? 'Extracting description...' : 'Extract description'}

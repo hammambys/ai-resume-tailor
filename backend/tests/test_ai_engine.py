@@ -19,7 +19,31 @@ class AIEngineTests(unittest.TestCase):
         self.assertIn("Write all resume content in French.", prompt)
         self.assertIn("Keep the JSON keys exactly as specified below.", prompt)
         self.assertIn(
-            'Translate the "job_title" value, each "experience" "role", and every "projects" "name" into French',
+            'Translate the "job_title" value and each "experience" "role" into French',
+            prompt,
+        )
+        self.assertIn(
+            'Preserve every "projects" "name" literally',
+            prompt,
+        )
+        self.assertIn(
+            'List 2-4 concise personal hobbies or activities relevant to the job description',
+            prompt,
+        )
+        self.assertIn(
+            '"Reading", "Coding", "Hackathons and tech meetups"',
+            prompt,
+        )
+        self.assertIn(
+            'Activities like coding and attending tech meetups are valid interests',
+            prompt,
+        )
+        self.assertIn(
+            'do not list tools, technologies, professional skills, or job responsibilities',
+            prompt,
+        )
+        self.assertIn(
+            '"interests_are_suggestions": Boolean',
             prompt,
         )
 

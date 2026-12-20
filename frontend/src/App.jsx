@@ -74,9 +74,9 @@ function App() {
     [initialGoogleDocsState.error, initialCountryState.error, initialResumeLanguageState.error].filter(Boolean).join(' ')
   );
 
-  const handleExtractLinkedIn = async (url) => {
+  const handleExtractJobPage = async (url) => {
     if (!url.trim()) {
-      setError('Enter a LinkedIn job link to extract its description.');
+      setError('Enter a job page link to extract its description.');
       return;
     }
 
@@ -89,7 +89,7 @@ function App() {
       setCoverLetter('');
     } catch (err) {
       console.error(err);
-      setError(err.response?.data?.error || 'Unable to extract the job description from that LinkedIn link.');
+      setError(err.response?.data?.error || 'Unable to extract the job description from that web link.');
     } finally {
       setExtractingJobDescription(false);
     }
@@ -229,93 +229,35 @@ function App() {
           <p className="text-base lg:text-sm text-slate-600 max-w-2xl mx-auto leading-relaxed">
             Tailor your resume and create a job-specific cover letter with AI.
           </p>
-          <label htmlFor="resume-language" className="mt-4 inline-flex items-center gap-3 text-sm font-bold text-slate-700">
-            <span>Resume language</span>
-            <select
-              id="resume-language"
-              value={resumeLanguage}
-              onChange={(event) => {
-                const language = event.target.value;
-                setResumeLanguage(language);
-                setResult(null);
-                setCountryEligibility(null);
-                setRecruiterJobTitle('');
-                setRecruiterCompany('');
-                try {
-                  window.localStorage.setItem(RESUME_LANGUAGE_STORAGE_KEY, language);
-                  setError(null);
-                } catch {
-                  setError('Unable to save the resume language in this browser.');
-                }
-              }}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-            >
-              <option value="en">English</option>
-              <option value="fr">French</option>
-            </select>
-          </label>
-        </div>
-
-        <div className="grid items-start gap-8 lg:grid-cols-2 lg:items-stretch lg:gap-6">
-          <section aria-label="Resume and job inputs" tabIndex={0} className="min-w-0">
-          <div className="bg-white/80 backdrop-blur-xl rounded-[2.5rem] shadow-2xl shadow-slate-200/60 border border-white p-6 sm:p-10 xl:p-12 transition-all duration-500">
-          <div className="space-y-10">
-            <UploadSection
-              file={file}
-              onFileUpload={(selectedFile) => {
-                setFile(selectedFile);
-                setCoverLetter('');
-                if (selectedFile) {
-                  setGoogleDocsUrl('');
-                } else {
-                  try {
-                    setGoogleDocsUrl(window.localStorage.getItem(GOOGLE_DOCS_URL_STORAGE_KEY) || '');
-                  } catch {
-                    setError('Unable to restore the saved Google Docs link from this browser.');
-                  }
-                }
-              }}
-            />
-
-            <div className="flex items-center gap-4 text-sm font-bold uppercase tracking-wider text-slate-400">
-              <span className="h-px flex-1 bg-slate-200" />
-              <span>Or use a Google Doc</span>
-              <span className="h-px flex-1 bg-slate-200" />
-            </div>
-
-            <label htmlFor="google-doc-url" className="block">
-              <span className="mb-2 block text-lg font-bold text-slate-800">Google Docs link</span>
-              <input
-                id="google-doc-url"
-                type="url"
-                value={googleDocsUrl}
+          <div className="mt-4 flex flex-wrap items-end justify-center gap-3">
+            <label htmlFor="resume-language" className="inline-flex items-center gap-3 text-sm font-bold text-slate-700">
+              <span>Resume language</span>
+              <select
+                id="resume-language"
+                value={resumeLanguage}
                 onChange={(event) => {
-                  const url = event.target.value;
-                  setGoogleDocsUrl(url);
-                  setCoverLetter('');
-                  if (url.trim()) setFile(null);
+                  const language = event.target.value;
+                  setResumeLanguage(language);
+                  setResult(null);
+                  setCountryEligibility(null);
+                  setRecruiterJobTitle('');
+                  setRecruiterCompany('');
                   try {
-                    if (url.trim()) {
-                      window.localStorage.setItem(GOOGLE_DOCS_URL_STORAGE_KEY, url);
-                    } else {
-                      window.localStorage.removeItem(GOOGLE_DOCS_URL_STORAGE_KEY);
-                    }
+                    window.localStorage.setItem(RESUME_LANGUAGE_STORAGE_KEY, language);
                     setError(null);
                   } catch {
-                    setError('Unable to save the Google Docs link in this browser.');
+                    setError('Unable to save the resume language in this browser.');
                   }
                 }}
-                placeholder="https://docs.google.com/document/d/..."
-                autoComplete="url"
-                className="w-full rounded-2xl border border-slate-200 bg-white px-5 py-4 text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-              />
-              <span className="mt-2 block text-sm text-slate-500">
-                Your link is saved in this browser for next time. The document must be shared as “Anyone with the link.” Only one resume source can be used at a time.
-              </span>
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+              >
+                <option value="en">English</option>
+                <option value="fr">French</option>
+              </select>
             </label>
 
-            <label htmlFor="country-of-residence" className="block">
-              <span className="mb-2 block text-lg font-bold text-slate-800">Country of residence</span>
+            <label htmlFor="country-of-residence" className="inline-flex items-center gap-3 text-sm font-bold text-slate-700">
+              <span>Country of residence</span>
               <select
                 id="country-of-residence"
                 value={countryOfResidence}
@@ -333,25 +275,81 @@ function App() {
                     setError('Unable to save the country of residence in this browser.');
                   }
                 }}
-                className="w-full rounded-2xl border border-slate-200 bg-white px-5 py-4 text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                className="max-w-48 rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
               >
                 <option value="">Select a country</option>
                 {COUNTRIES.map((country) => (
                   <option key={country} value={country}>{country}</option>
                 ))}
               </select>
-              <span className="mt-2 block text-sm text-slate-500">
-                Enter this to check the job description for explicit country restrictions.
-              </span>
             </label>
-            
+          </div>
+        </div>
+
+        <div className="grid items-start gap-8 lg:grid-cols-2 lg:items-stretch lg:gap-6">
+          <section aria-label="Resume and job inputs" tabIndex={0} className="min-w-0">
+          <div className="bg-white/80 backdrop-blur-xl rounded-[2.5rem] shadow-2xl shadow-slate-200/60 border border-white p-6 sm:p-10 xl:p-12 transition-all duration-500">
+          <div className="space-y-10">
+            <div className="grid items-stretch gap-6 md:grid-cols-2">
+              <UploadSection
+                file={file}
+                onFileUpload={(selectedFile) => {
+                  setFile(selectedFile);
+                  setCoverLetter('');
+                  if (selectedFile) {
+                    setGoogleDocsUrl('');
+                  } else {
+                    try {
+                      setGoogleDocsUrl(window.localStorage.getItem(GOOGLE_DOCS_URL_STORAGE_KEY) || '');
+                    } catch {
+                      setError('Unable to restore the saved Google Docs link from this browser.');
+                    }
+                  }
+                }}
+              />
+
+              <div className="flex h-full flex-col space-y-4">
+                <h2 className="min-h-8 text-2xl font-bold leading-8 text-slate-800 tracking-tight">Or use a Google Doc</h2>
+                <label htmlFor="google-doc-url" className="flex min-h-72 flex-1 flex-col justify-center rounded-[2rem] border-2 border-slate-200 bg-slate-50/30 p-8">
+                  <span className="mb-2 block text-lg font-bold text-slate-800">Google Docs link</span>
+                  <input
+                    id="google-doc-url"
+                    type="url"
+                    value={googleDocsUrl}
+                    onChange={(event) => {
+                      const url = event.target.value;
+                      setGoogleDocsUrl(url);
+                      setCoverLetter('');
+                      if (url.trim()) setFile(null);
+                      try {
+                        if (url.trim()) {
+                          window.localStorage.setItem(GOOGLE_DOCS_URL_STORAGE_KEY, url);
+                        } else {
+                          window.localStorage.removeItem(GOOGLE_DOCS_URL_STORAGE_KEY);
+                        }
+                        setError(null);
+                      } catch {
+                        setError('Unable to save the Google Docs link in this browser.');
+                      }
+                    }}
+                    placeholder="https://docs.google.com/document/d/..."
+                    autoComplete="url"
+                    className="w-full rounded-2xl border border-slate-200 bg-white px-5 py-4 text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                  />
+                  <span className="mt-2 block text-sm text-slate-500">
+                    Your link is saved in this browser for next time. The document must be shared as “Anyone with the link.” Only one resume source can be used at a time.
+                  </span>
+                </label>
+              </div>
+            </div>
+
             <JobDescriptionInput
               value={jobDescription}
               onChange={(value) => {
                 setJobDescription(value);
                 setCoverLetter('');
               }}
-              onExtractLinkedIn={handleExtractLinkedIn}
+              onExtractJobPage={handleExtractJobPage}
               extracting={extractingJobDescription}
             />
 

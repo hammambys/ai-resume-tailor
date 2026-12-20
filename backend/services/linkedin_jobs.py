@@ -1,7 +1,9 @@
+import ipaddress
 import json
 import re
+import socket
 from html.parser import HTMLParser
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 
 import httpx
 
@@ -15,6 +17,10 @@ DESCRIPTION_CLASSES = {
     "jobs-box__html-content",
     "show-more-less-html__markup",
 }
+JOB_DESCRIPTION_PATTERN = re.compile(
+    r"(?:^|[-_ ])job[-_ ]?(?:description|details|posting)(?:$|[-_ ])",
+    re.IGNORECASE,
+)
 BLOCK_TAGS = {
     "br", "dd", "div", "dl", "dt", "h1", "h2", "h3", "h4", "li",
     "ol", "p", "section", "ul",
@@ -35,6 +41,7 @@ class _JobPageParser(HTMLParser):
     def __init__(self):
         super().__init__()
         self.json_ld_scripts = []
+        self.meta_descriptions = []
         self._script_parts = None
         self._target_depth = None
         self._depth = 0
@@ -42,17 +49,30 @@ class _JobPageParser(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attributes = dict(attrs)
+        if tag == "meta":
+            name = (attributes.get("name") or attributes.get("property") or "").lower()
+            if name in {"description", "og:description"}:
+                content = attributes.get("content")
+                if content:
+                    self.meta_descriptions.append(content)
+
         if (
             tag == "script"
             and (attributes.get("type") or "").lower() == "application/ld+json"
         ):
             self._script_parts = []
 
-        classes = set((attributes.get("class") or "").split())
+        classes = (attributes.get("class") or "").split()
+        identifier = attributes.get("id") or ""
         if (
             self._target_depth is None
-            and tag in {"div", "section"}
-            and classes.intersection(DESCRIPTION_CLASSES)
+            and tag in {"div", "section", "article"}
+            and (
+                set(classes).intersection(DESCRIPTION_CLASSES)
+                or attributes.get("itemprop") == "description"
+                or JOB_DESCRIPTION_PATTERN.search(identifier)
+                or any(JOB_DESCRIPTION_PATTERN.search(class_name) for class_name in classes)
+            )
         ):
             self._target_depth = self._depth
 
@@ -168,9 +188,15 @@ def _extract_job_description(html: str) -> str:
     if description:
         return description[:MAX_JOB_DESCRIPTION_LENGTH]
 
+    for meta_description in parser.meta_descriptions:
+        description = _normalize_text(meta_description)
+        if description:
+            return description[:MAX_JOB_DESCRIPTION_LENGTH]
+
     raise LinkedInJobError(
-        "Could not extract a public job description from this LinkedIn page. "
-        "LinkedIn may require sign-in; paste the job description manually instead.",
+        "Could not extract a job description from this public page. "
+        "The page may require sign-in or use a format we cannot read; "
+        "paste the job description manually instead.",
         422,
     )
 
@@ -244,6 +270,100 @@ def fetch_linkedin_job_description(job_url: str) -> str:
     except httpx.HTTPError as exc:
         raise LinkedInJobError(
             "Could not retrieve the LinkedIn job. Please try again later.",
+            502,
+        ) from exc
+
+    return _extract_job_description(content.decode("utf-8", errors="replace"))
+
+
+def _canonical_web_url(job_url: str) -> str:
+    try:
+        parsed_url = urlsplit(job_url.strip())
+        port = parsed_url.port
+        hostname = parsed_url.hostname
+    except ValueError as exc:
+        raise LinkedInJobError("Enter a valid HTTPS job page link.") from exc
+
+    if (
+        parsed_url.scheme.lower() != "https"
+        or not hostname
+        or port not in (None, 443)
+        or parsed_url.username
+        or parsed_url.password
+    ):
+        raise LinkedInJobError("Enter a public HTTPS job page link.")
+
+    try:
+        addresses = {
+            ipaddress.ip_address(result[4][0])
+            for result in socket.getaddrinfo(hostname, port or 443, type=socket.SOCK_STREAM)
+        }
+    except (OSError, ValueError) as exc:
+        raise LinkedInJobError("Could not resolve this public job page.", 422) from exc
+
+    if not addresses or any(not address.is_global for address in addresses):
+        raise LinkedInJobError("Only publicly accessible job pages can be retrieved.")
+
+    return urlunsplit((
+        "https",
+        parsed_url.netloc,
+        parsed_url.path or "/",
+        parsed_url.query,
+        "",
+    ))
+
+
+def fetch_job_description(job_url: str) -> str:
+    try:
+        hostname = urlsplit(job_url.strip()).hostname
+    except ValueError:
+        hostname = None
+
+    if hostname and hostname.lower().rstrip(".") in {"linkedin.com", "www.linkedin.com"}:
+        return fetch_linkedin_job_description(job_url)
+
+    page_url = _canonical_web_url(job_url)
+    try:
+        with httpx.Client(timeout=15.0, follow_redirects=False) as client:
+            with client.stream(
+                "GET",
+                page_url,
+                headers={
+                    "Accept": "text/html",
+                    "User-Agent": "Mozilla/5.0 (compatible; ResumeTailor/1.0)",
+                },
+            ) as response:
+                if response.status_code != 200:
+                    raise LinkedInJobError(
+                        "Could not retrieve this job page. It may be unavailable or require sign-in.",
+                        422,
+                    )
+
+                content_type = response.headers.get("content-type", "").lower()
+                if "text/html" not in content_type:
+                    raise LinkedInJobError("This link did not return an HTML page.", 422)
+
+                content_length = response.headers.get("content-length")
+                if content_length:
+                    try:
+                        if int(content_length) > MAX_JOB_PAGE_BYTES:
+                            raise LinkedInJobError("The job page is too large to read.")
+                    except ValueError:
+                        pass
+
+                content = bytearray()
+                for chunk in response.iter_bytes():
+                    content.extend(chunk)
+                    if len(content) > MAX_JOB_PAGE_BYTES:
+                        raise LinkedInJobError("The job page is too large to read.")
+    except httpx.TimeoutException as exc:
+        raise LinkedInJobError(
+            "Timed out while retrieving the job page. Please try again.",
+            502,
+        ) from exc
+    except httpx.HTTPError as exc:
+        raise LinkedInJobError(
+            "Could not retrieve the job page. Please try again later.",
             502,
         ) from exc
 

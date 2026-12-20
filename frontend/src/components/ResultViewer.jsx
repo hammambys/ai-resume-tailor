@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FiDownload, FiCopy, FiCheck, FiFileText, FiAlertCircle } from 'react-icons/fi';
 import ReactMarkdown from 'react-markdown';
 import { PDFDownloadLink } from '@react-pdf/renderer';
@@ -8,11 +8,12 @@ import RecruiterMessage from './RecruiterMessage';
 import sanitizeFileNamePart from '../utils/sanitizeFileNamePart';
 
 const resumeTemplates = [
-  { id: 'current', name: 'Template 1', description: 'Clean, classic single-column layout.' },
+  { id: 'current', name: 'Template 1', description: 'Modern, ATS-friendly single-column layout.' },
   { id: 'resume-worded', name: 'Template 2', description: 'Compact layout inspired by the supplied Word template.' }
 ];
 
 const TEMPLATE_STORAGE_KEY = 'resume-tailor.selectedTemplate';
+const RESUME_PREVIEW_COLLAPSED_HEIGHT = 640;
 
 export default function ResultViewer({
   tailoredResume,
@@ -35,12 +36,16 @@ export default function ResultViewer({
         certifications: 'Certifications',
         trainings: 'Formations',
         projects: 'Projets',
+        interests: "Centres d'intérêt",
         skills: 'Compétences',
         languages: 'Langues',
         email: 'Courriel',
         phone: 'Téléphone',
         website: 'Site web',
-        editorName: 'Nom complet'
+        editorName: 'Nom complet',
+        interestsSuggestionReview: 'Les loisirs suggérés par l’IA sont affichés ci-dessous. Vérifiez leur exactitude avant d’utiliser le CV.',
+        seeMore: 'Voir plus',
+        seeLess: 'Voir moins'
       }
     : {
         summary: 'Summary',
@@ -49,17 +54,24 @@ export default function ResultViewer({
         certifications: 'Certifications',
         trainings: 'Training',
         projects: 'Projects',
+        interests: 'Interests',
         skills: 'Skills',
         languages: 'Languages',
         email: 'Email',
         phone: 'Phone',
         website: 'Website',
-        editorName: 'Full name'
+        editorName: 'Full name',
+        interestsSuggestionReview: 'AI-suggested hobbies are shown below. Confirm they are accurate before using the resume.',
+        seeMore: 'See more',
+        seeLess: 'See less'
       };
   const [copied, setCopied] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [draftResume, setDraftResume] = useState(tailoredResume);
   const [previousTailoredResume, setPreviousTailoredResume] = useState(tailoredResume);
+  const [isResumeExpanded, setIsResumeExpanded] = useState(false);
+  const [canExpandResume, setCanExpandResume] = useState(false);
+  const resumePreviewRef = useRef(null);
   const [initialTemplateState] = useState(() => {
     try {
       const savedTemplate = window.localStorage.getItem(TEMPLATE_STORAGE_KEY);
@@ -79,6 +91,30 @@ export default function ResultViewer({
   useEffect(() => {
     if (initialTemplateState.error) onError(initialTemplateState.error);
   }, [initialTemplateState.error, onError]);
+
+  useEffect(() => {
+    if (isEditing) return undefined;
+
+    const preview = resumePreviewRef.current;
+    if (!preview) return undefined;
+
+    const updateExpandableState = () => {
+      setCanExpandResume(preview.scrollHeight > RESUME_PREVIEW_COLLAPSED_HEIGHT);
+    };
+    const measureFrame = window.requestAnimationFrame(updateExpandableState);
+
+    const resizeObserver = typeof ResizeObserver === 'undefined'
+      ? null
+      : new ResizeObserver(updateExpandableState);
+    if (resizeObserver) resizeObserver.observe(preview);
+    window.addEventListener('resize', updateExpandableState);
+
+    return () => {
+      window.cancelAnimationFrame(measureFrame);
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', updateExpandableState);
+    };
+  }, [draftResume, isEditing]);
 
   const ensureString = (val) => {
     if (!val) return '';
@@ -165,13 +201,14 @@ export default function ResultViewer({
     setPreviousTailoredResume(tailoredResume);
     setDraftResume(tailoredResume);
     setIsEditing(false);
+    setIsResumeExpanded(false);
   }
 
   // Helper to join sections into a single markdown string
   const getFullMarkdown = () => {
     if (typeof draftResume === 'string') return draftResume;
 
-    const { name, email, phone, linkedin, github, website, summary, experience, education, certifications, trainings, skills, projects, languages } = draftResume;
+    const { name, email, phone, linkedin, github, website, summary, experience, education, certifications, trainings, skills, projects, languages, interests } = draftResume;
     const contactItems = [
       email ? `${labels.email}: ${email}` : null,
       phone ? `${labels.phone}: ${phone}` : null,
@@ -190,7 +227,8 @@ export default function ResultViewer({
       `## ${labels.trainings}\n${ensureString(trainings)}`,
       `## ${labels.projects}\n${ensureString(projects)}`,
       `## ${labels.skills}\n${ensureString(skills)}`,
-      `## ${labels.languages}\n${ensureString(languages)}`
+      `## ${labels.languages}\n${ensureString(languages)}`,
+      `## ${labels.interests}\n${ensureString(interests)}`
     ].filter(Boolean).join('\n\n');
   };
 
@@ -360,8 +398,17 @@ export default function ResultViewer({
       <div className="relative group">
         <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-[2.5rem] blur opacity-10 group-hover:opacity-20 transition duration-1000"></div>
         <div className="relative bg-white p-6 sm:p-8 xl:p-10 rounded-[2.5rem] shadow-2xl shadow-slate-200/50 border border-slate-50 min-h-[600px]">
-          {isObject ? (
-            <div className="space-y-0">
+          <div className="relative">
+            <div
+              id="tailored-resume-preview"
+              ref={resumePreviewRef}
+              style={!isEditing && !isResumeExpanded
+                ? { maxHeight: `${RESUME_PREVIEW_COLLAPSED_HEIGHT}px` }
+                : undefined}
+              className={!isEditing && !isResumeExpanded ? 'overflow-hidden' : ''}
+            >
+              {isObject ? (
+                <div className="space-y-0">
               {isEditing ? (
                 <div className="space-y-6">
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -392,7 +439,8 @@ export default function ResultViewer({
                     ['trainings', 'Trainings'],
                     ['projects', 'Projects'],
                     ['skills', 'Skills'],
-                    ['languages', 'Languages']
+                    ['languages', 'Languages'],
+                    ['interests', labels.interests]
                   ].map(([field, label]) => (
                     <label key={field} className="block">
                       <span className="mb-2 block text-sm font-bold text-slate-600">{label}</span>
@@ -428,21 +476,45 @@ export default function ResultViewer({
                   {renderSection(labels.projects, draftResume.projects)}
                   {renderSection(labels.skills, draftResume.skills)}
                   {renderSection(labels.languages, draftResume.languages)}
+                  {draftResume.interests_are_suggestions && (
+                    <p className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                      {labels.interestsSuggestionReview}
+                    </p>
+                  )}
+                  {renderSection(labels.interests, draftResume.interests)}
                 </>
               )}
-            </div>
-          ) : (
-            <div className="prose prose-slate prose-lg max-w-none text-slate-800 selection:bg-blue-100">
-              {isEditing ? (
-                <textarea
-                  value={draftResume}
-                  onChange={(event) => setDraftResume(event.target.value)}
-                  rows={24}
-                  className="w-full resize-y rounded-xl border border-slate-200 px-4 py-3 font-sans text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-                />
+                </div>
               ) : (
-                <ReactMarkdown>{ensureString(draftResume)}</ReactMarkdown>
+                <div className="prose prose-slate prose-lg max-w-none text-slate-800 selection:bg-blue-100">
+                  {isEditing ? (
+                    <textarea
+                      value={draftResume}
+                      onChange={(event) => setDraftResume(event.target.value)}
+                      rows={24}
+                      className="w-full resize-y rounded-xl border border-slate-200 px-4 py-3 font-sans text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                    />
+                  ) : (
+                    <ReactMarkdown>{ensureString(draftResume)}</ReactMarkdown>
+                  )}
+                </div>
               )}
+            </div>
+            {canExpandResume && !isEditing && !isResumeExpanded && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-white via-white/90 to-transparent" />
+            )}
+          </div>
+          {canExpandResume && !isEditing && (
+            <div className="relative z-10 mt-3 flex justify-center">
+              <button
+                type="button"
+                aria-controls="tailored-resume-preview"
+                aria-expanded={isResumeExpanded}
+                onClick={() => setIsResumeExpanded(current => !current)}
+                className="rounded-xl border border-blue-200 bg-white px-5 py-2 text-sm font-bold text-blue-700 shadow-sm transition hover:border-blue-400 hover:bg-blue-50 focus:outline-none focus:ring-4 focus:ring-blue-100"
+              >
+                {isResumeExpanded ? labels.seeLess : labels.seeMore}
+              </button>
             </div>
           )}
         </div>

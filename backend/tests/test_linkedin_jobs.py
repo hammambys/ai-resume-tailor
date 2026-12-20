@@ -1,3 +1,4 @@
+import socket
 import unittest
 from unittest.mock import patch
 
@@ -50,6 +51,20 @@ class LinkedInJobsTests(unittest.TestCase):
           <button>Show more</button>
           <button>Show less</button>
         </div>
+        """
+
+        description = linkedin_jobs._extract_job_description(html)
+
+        self.assertEqual(description, "Build reliable software.\nUse Python")
+
+    def test_extracts_description_from_generic_careers_page_content(self):
+        html = """
+        <main>
+          <div class="job-description-content">
+            <p>Build reliable software.</p>
+            <ul><li>Use Python</li></ul>
+          </div>
+        </main>
         """
 
         description = linkedin_jobs._extract_job_description(html)
@@ -139,14 +154,65 @@ class LinkedInJobsTests(unittest.TestCase):
 
         self.assertEqual(len(requested_urls), 1)
 
+    def test_fetches_public_careers_page_without_following_redirects(self):
+        requested_urls = []
+        page = """
+        <script type="application/ld+json">
+        {"@type":"JobPosting","description":"<p>Build accessible products.</p>"}
+        </script>
+        """
+
+        def handle_request(request):
+            requested_urls.append(str(request.url))
+            return httpx.Response(
+                200,
+                headers={"content-type": "text/html"},
+                text=page,
+            )
+
+        def make_client(*args, **kwargs):
+            return HTTPX_CLIENT(
+                transport=httpx.MockTransport(handle_request),
+                *args,
+                **kwargs,
+            )
+
+        public_address = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
+        with (
+            patch.object(linkedin_jobs.socket, "getaddrinfo", return_value=public_address),
+            patch.object(linkedin_jobs.httpx, "Client", side_effect=make_client),
+        ):
+            description = linkedin_jobs.fetch_job_description(
+                "https://careers.example.com/jobs/123?source=site#details"
+            )
+
+        self.assertEqual(description, "Build accessible products.")
+        self.assertEqual(
+            requested_urls,
+            ["https://careers.example.com/jobs/123?source=site"],
+        )
+
+    def test_rejects_non_public_job_page_hosts(self):
+        with self.assertRaisesRegex(
+            linkedin_jobs.LinkedInJobError, "publicly accessible"
+        ):
+            with patch.object(
+                linkedin_jobs.socket,
+                "getaddrinfo",
+                return_value=[
+                    (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 443))
+                ],
+            ):
+                linkedin_jobs.fetch_job_description("https://careers.example.com/job")
+
     @patch(
-        "routes.resume.fetch_linkedin_job_description",
+        "routes.resume.fetch_job_description",
         return_value="Build reliable software.",
     )
     def test_extract_route_returns_job_description(self, fetch_job):
         response = self.client.post(
             "/api/extract-job-description",
-            json={"url": "https://www.linkedin.com/jobs/view/123456789/"},
+            json={"url": "https://careers.example.com/jobs/123456789"},
         )
 
         self.assertEqual(response.status_code, 200)
@@ -155,7 +221,7 @@ class LinkedInJobsTests(unittest.TestCase):
             "Build reliable software.",
         )
         fetch_job.assert_called_once_with(
-            "https://www.linkedin.com/jobs/view/123456789/"
+            "https://careers.example.com/jobs/123456789"
         )
 
     def test_extract_route_requires_link(self):
