@@ -229,61 +229,6 @@ function App() {
           <p className="text-base lg:text-sm text-slate-600 max-w-2xl mx-auto leading-relaxed">
             Tailor your resume and create a job-specific cover letter with AI.
           </p>
-          <div className="mt-4 flex flex-wrap items-end justify-center gap-3">
-            <label htmlFor="resume-language" className="inline-flex items-center gap-3 text-sm font-bold text-slate-700">
-              <span>Resume language</span>
-              <select
-                id="resume-language"
-                value={resumeLanguage}
-                onChange={(event) => {
-                  const language = event.target.value;
-                  setResumeLanguage(language);
-                  setResult(null);
-                  setCountryEligibility(null);
-                  setRecruiterJobTitle('');
-                  setRecruiterCompany('');
-                  try {
-                    window.localStorage.setItem(RESUME_LANGUAGE_STORAGE_KEY, language);
-                    setError(null);
-                  } catch {
-                    setError('Unable to save the resume language in this browser.');
-                  }
-                }}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-              >
-                <option value="en">English</option>
-                <option value="fr">French</option>
-              </select>
-            </label>
-
-            <label htmlFor="country-of-residence" className="inline-flex items-center gap-3 text-sm font-bold text-slate-700">
-              <span>Country of residence</span>
-              <select
-                id="country-of-residence"
-                value={countryOfResidence}
-                onChange={(event) => {
-                  const country = event.target.value;
-                  setCountryOfResidence(country);
-                  try {
-                    if (country) {
-                      window.localStorage.setItem(COUNTRY_OF_RESIDENCE_STORAGE_KEY, country);
-                    } else {
-                      window.localStorage.removeItem(COUNTRY_OF_RESIDENCE_STORAGE_KEY);
-                    }
-                    setError(null);
-                  } catch {
-                    setError('Unable to save the country of residence in this browser.');
-                  }
-                }}
-                className="max-w-48 rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-              >
-                <option value="">Select a country</option>
-                {COUNTRIES.map((country) => (
-                  <option key={country} value={country}>{country}</option>
-                ))}
-              </select>
-            </label>
-          </div>
         </div>
 
         <div className="grid items-start gap-8 lg:grid-cols-2 lg:items-stretch lg:gap-6">
@@ -352,6 +297,62 @@ function App() {
               onExtractJobPage={handleExtractJobPage}
               extracting={extractingJobDescription}
             />
+
+            <div className="flex flex-wrap items-end justify-center gap-3">
+              <label htmlFor="resume-language" className="inline-flex items-center gap-3 text-sm font-bold text-slate-700">
+                <span>Resume language</span>
+                <select
+                  id="resume-language"
+                  value={resumeLanguage}
+                  onChange={(event) => {
+                    const language = event.target.value;
+                    setResumeLanguage(language);
+                    setResult(null);
+                    setCountryEligibility(null);
+                    setRecruiterJobTitle('');
+                    setRecruiterCompany('');
+                    try {
+                      window.localStorage.setItem(RESUME_LANGUAGE_STORAGE_KEY, language);
+                      setError(null);
+                    } catch {
+                      setError('Unable to save the resume language in this browser.');
+                    }
+                  }}
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                >
+                  <option value="en">English</option>
+                  <option value="fr">French</option>
+                </select>
+              </label>
+
+              <label htmlFor="country-of-residence" className="inline-flex items-center gap-3 text-sm font-bold text-slate-700">
+                <span>Country of residence</span>
+                <select
+                  id="country-of-residence"
+                  value={countryOfResidence}
+                  onChange={(event) => {
+                    const country = event.target.value;
+                    setCountryOfResidence(country);
+                    try {
+                      if (country) {
+                        window.localStorage.setItem(COUNTRY_OF_RESIDENCE_STORAGE_KEY, country);
+                      } else {
+                        window.localStorage.removeItem(COUNTRY_OF_RESIDENCE_STORAGE_KEY);
+                      }
+                      setError(null);
+                    } catch {
+                      setError('Unable to save the country of residence in this browser.');
+                    }
+                  }}
+                  className="max-w-48 rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                >
+                  <option value="">Select a country</option>
+                  {COUNTRIES.map((country) => (
+                    <option key={country} value={country}>{country}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
 
             <button
               onClick={handleTailor}

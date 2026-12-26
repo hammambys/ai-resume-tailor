@@ -138,6 +138,53 @@ def _strip_description_controls(text: str) -> str:
     ).rstrip()
 
 
+_LINKEDIN_LOGIN_LINES = (
+    re.compile(r"^join or sign in to find your next job$", re.IGNORECASE),
+    re.compile(r"^join or sign in to save this job$", re.IGNORECASE),
+    re.compile(r"^join to apply for .+ role at .+$", re.IGNORECASE),
+    re.compile(r"^join to save .+ at .+$", re.IGNORECASE),
+    re.compile(
+        r"^(?:email or phone|password|show|forgot password\?|sign in)$",
+        re.IGNORECASE,
+    ),
+    re.compile(r"^sign in with email$", re.IGNORECASE),
+    re.compile(r"^or$", re.IGNORECASE),
+    re.compile(r"^new to linkedin\? join now$", re.IGNORECASE),
+    re.compile(
+        r"^by clicking continue to join or sign in, you agree to linkedin[’']s "
+        r"user agreement, privacy policy, and cookie policy\.?$",
+        re.IGNORECASE,
+    ),
+)
+_LINKEDIN_JOB_METADATA_LINES = (
+    re.compile(
+        r"^(?:seniority level|employment type|industry|industries|job function)$",
+        re.IGNORECASE,
+    ),
+    re.compile(r"^referrals increase your chances of interviewing at\b", re.IGNORECASE),
+    re.compile(r"^see who you know$", re.IGNORECASE),
+)
+
+
+def _clean_job_description(text: str) -> str:
+    lines = _normalize_text(text).splitlines()
+
+    while lines and any(
+        pattern.fullmatch(lines[0]) for pattern in _LINKEDIN_LOGIN_LINES
+    ):
+        lines.pop(0)
+
+    for index, line in enumerate(lines):
+        if any(
+            pattern.fullmatch(line) or pattern.match(line)
+            for pattern in _LINKEDIN_JOB_METADATA_LINES
+        ):
+            lines = lines[:index]
+            break
+
+    return _normalize_text(_strip_description_controls("\n".join(lines)))
+
+
 def _html_to_text(markup: str) -> str:
     parser = _HTMLTextParser()
     parser.feed(markup)
@@ -178,18 +225,16 @@ def _extract_job_description(html: str) -> str:
             continue
         description = _find_job_description(data)
         if description:
-            text = _strip_description_controls(_html_to_text(description))
+            text = _clean_job_description(_html_to_text(description))
             if text:
                 return text[:MAX_JOB_DESCRIPTION_LENGTH]
 
-    description = _strip_description_controls(
-        _normalize_text("".join(parser._description_parts))
-    )
+    description = _clean_job_description("".join(parser._description_parts))
     if description:
         return description[:MAX_JOB_DESCRIPTION_LENGTH]
 
     for meta_description in parser.meta_descriptions:
-        description = _normalize_text(meta_description)
+        description = _clean_job_description(meta_description)
         if description:
             return description[:MAX_JOB_DESCRIPTION_LENGTH]
 

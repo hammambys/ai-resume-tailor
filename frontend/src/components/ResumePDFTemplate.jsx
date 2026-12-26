@@ -215,12 +215,14 @@ const ResumePDFTemplate = ({ resumeData, language = 'en' }) => {
 
         {/* Experience */}
         {hasContent(experience) && (
-          <View style={styles.section}>
+          <View style={styles.section} wrap>
             <Text style={styles.sectionTitle}>{labels.experience}</Text>
             {Array.isArray(experience) ? experience.map((item, idx) => {
-              if (typeof item === 'string') return renderMarkdownText(item);
+              if (typeof item === 'string') {
+                return <View key={idx} wrap>{renderMarkdownText(item)}</View>;
+              }
               return (
-                <React.Fragment key={idx}>
+                <View key={idx} style={{ marginBottom: 4 }} wrap>
                   <Text style={{ ...styles.entryTitle, marginTop: idx === 0 ? 0 : 4 }}>
                     {[item.role || item.title, item.company].filter(Boolean).join(' - ')}
                   </Text>
@@ -252,7 +254,7 @@ const ResumePDFTemplate = ({ resumeData, language = 'en' }) => {
                       )}
                     </>
                   ) : null}
-                </React.Fragment>
+                </View>
               );
             }) : renderMarkdownText(ensureString(experience))}
           </View>

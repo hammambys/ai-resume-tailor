@@ -1,3 +1,4 @@
+import json
 import socket
 import unittest
 from unittest.mock import patch
@@ -77,6 +78,58 @@ class LinkedInJobsTests(unittest.TestCase):
         {"@type":"JobPosting","description":"<p>Build reliable software.</p><span>Show more</span><span>Show less</span>"}
         </script>
         """
+
+        description = linkedin_jobs._extract_job_description(html)
+
+        self.assertEqual(description, "Build reliable software.")
+
+    def test_removes_linkedin_login_and_job_metadata_from_description(self):
+        login_prompt = """
+        Join or sign in to find your next job
+        Join to apply for the Full Stack developer role at BambooHR
+        Email or phone
+        Password
+        Show
+        Forgot password?
+        Sign in
+        Sign in with Email
+        or
+        New to LinkedIn? Join now
+        By clicking Continue to join or sign in, you agree to LinkedIn’s User Agreement, Privacy Policy, and Cookie Policy.
+        """
+        description_html = (
+            f"{login_prompt}{login_prompt}<p>Build reliable software.</p>"
+            "<p>Use Python.</p><p>Show more</p><p>Show less</p>"
+            "<p>Seniority level</p><p>Entry level</p><p>Employment type</p>"
+            "<p>Full-time</p><p>Industries</p><p>Human Resources Services</p>"
+            "<p>Referrals increase your chances of interviewing at BambooHR by 2x</p>"
+            "<p>See who you know</p>"
+        )
+        json_ld = json.dumps({
+            "@type": "JobPosting",
+            "description": description_html,
+        })
+        html = f'<script type="application/ld+json">{json_ld}</script>'
+
+        description = linkedin_jobs._extract_job_description(html)
+
+        self.assertEqual(description, "Build reliable software.\nUse Python.")
+
+    def test_removes_linkedin_save_job_login_prompt(self):
+        description_html = (
+            "Join or sign in to save this job\n"
+            "Join to save Full Stack developer at BambooHR\n"
+            "Email or phone\nPassword\nShow\nForgot password?\nSign in\n"
+            "Sign in with Email\nor\nNew to LinkedIn? Join now\n"
+            "By clicking Continue to join or sign in, you agree to LinkedIn’s "
+            "User Agreement, Privacy Policy, and Cookie Policy.\n"
+            "<p>Build reliable software.</p>"
+        )
+        json_ld = json.dumps({
+            "@type": "JobPosting",
+            "description": description_html,
+        })
+        html = f'<script type="application/ld+json">{json_ld}</script>'
 
         description = linkedin_jobs._extract_job_description(html)
 
