@@ -1,5 +1,6 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
+import { getResumeSectionTitles } from '../constants/resumeSectionTitles';
 
 // Create styles for the PDF
 const styles = StyleSheet.create({
@@ -139,34 +140,19 @@ const hasContent = (value) => (
 
 const ResumePDFTemplate = ({ resumeData, language = 'en' }) => {
   if (!resumeData) return null;
+  const sectionTitles = getResumeSectionTitles(language);
   const labels = language === 'fr'
     ? {
+        ...sectionTitles,
         email: 'Courriel',
         phone: 'Téléphone',
         website: 'Site web',
-        summary: 'Profil professionnel',
-        experience: 'Expérience professionnelle',
-        education: 'Formation',
-        certifications: 'Certifications',
-        trainings: 'Formations',
-        projects: 'Projets',
-        skills: 'Compétences',
-        languages: 'Langues',
-        interests: "Centres d'intérêt"
       }
     : {
+        ...sectionTitles,
         email: 'Email',
         phone: 'Phone',
         website: 'Website',
-        summary: 'Professional Summary',
-        experience: 'Professional Experience',
-        education: 'Education',
-        certifications: 'Certifications',
-        trainings: 'Training',
-        projects: 'Projects',
-        skills: 'Skills',
-        languages: 'Languages',
-        interests: 'Interests'
       };
 
   // Handle case where we still got a string (legacy)

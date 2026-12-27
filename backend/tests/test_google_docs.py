@@ -175,6 +175,7 @@ class GoogleDocsTests(unittest.TestCase):
             data={
                 "google_doc_url": "https://docs.google.com/document/d/12345678901234567890/edit",
                 "job_description": "Developer",
+                "language": "fr",
             },
         )
 
@@ -183,7 +184,7 @@ class GoogleDocsTests(unittest.TestCase):
         fetch_doc.assert_called_once_with(
             "https://docs.google.com/document/d/12345678901234567890/edit"
         )
-        generate_letter.assert_called_once_with("Resume text", "Developer")
+        generate_letter.assert_called_once_with("Resume text", "Developer", "fr")
 
     def test_cover_letter_route_requires_exactly_one_resume_source(self):
         response = self.client.post(

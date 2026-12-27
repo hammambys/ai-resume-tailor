@@ -6,6 +6,7 @@ import ResumePDFTemplate from './ResumePDFTemplate';
 import ResumeWordedPDFTemplate from './ResumeWordedPDFTemplate';
 import RecruiterMessage from './RecruiterMessage';
 import sanitizeFileNamePart from '../utils/sanitizeFileNamePart';
+import { getResumeSectionTitles } from '../constants/resumeSectionTitles';
 
 const resumeTemplates = [
   { id: 'current', name: 'Template 1', description: 'Modern, ATS-friendly single-column layout.' },
@@ -28,17 +29,10 @@ export default function ResultViewer({
   coverLetter,
   coverLetterLoading
 }) {
+  const sectionTitles = getResumeSectionTitles(language);
   const labels = language === 'fr'
     ? {
-        summary: 'Profil professionnel',
-        experience: 'Expérience professionnelle',
-        education: 'Formation',
-        certifications: 'Certifications',
-        trainings: 'Formations',
-        projects: 'Projets',
-        interests: "Centres d'intérêt",
-        skills: 'Compétences',
-        languages: 'Langues',
+        ...sectionTitles,
         email: 'Courriel',
         phone: 'Téléphone',
         website: 'Site web',
@@ -48,15 +42,7 @@ export default function ResultViewer({
         seeLess: 'Voir moins'
       }
     : {
-        summary: 'Summary',
-        experience: 'Experience',
-        education: 'Education',
-        certifications: 'Certifications',
-        trainings: 'Training',
-        projects: 'Projects',
-        interests: 'Interests',
-        skills: 'Skills',
-        languages: 'Languages',
+        ...sectionTitles,
         email: 'Email',
         phone: 'Phone',
         website: 'Website',

@@ -1,4 +1,5 @@
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
+import { getResumeSectionTitles } from '../constants/resumeSectionTitles';
 
 const styles = StyleSheet.create({
   page: {
@@ -130,32 +131,13 @@ const renderTextSection = (title, content) => {
 
 const ResumeWordedPDFTemplate = ({ resumeData, language = 'en' }) => {
   if (!resumeData) return null;
+  const sectionTitles = getResumeSectionTitles(language);
   const labels = language === 'fr'
     ? {
-        summary: 'Profil professionnel',
-        experience: 'Expérience professionnelle',
-        education: 'Formation',
-        projects: 'Projets',
-        interests: "Centres d'intérêt",
-        additionalInformation: 'Informations complémentaires',
-        technicalSkills: 'Compétences techniques',
-        languages: 'Langues',
-        certifications: 'Certifications',
-        training: 'Formations',
-        skills: 'Compétences'
+        ...sectionTitles
       }
     : {
-        summary: 'Professional Summary',
-        experience: 'Professional Experience',
-        education: 'Education',
-        projects: 'Projects',
-        interests: 'Interests',
-        additionalInformation: 'Additional Information',
-        technicalSkills: 'Technical Skills',
-        languages: 'Languages',
-        certifications: 'Certifications',
-        training: 'Training',
-        skills: 'Skills'
+        ...sectionTitles
       };
 
   if (typeof resumeData === 'string') {

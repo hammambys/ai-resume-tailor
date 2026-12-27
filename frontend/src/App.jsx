@@ -16,6 +16,31 @@ const COUNTRIES = countryCodes
   .map((code) => countryNames.of(code))
   .sort((first, second) => first.localeCompare(second));
 
+const LanguageFlag = ({ language }) => (
+  language === 'fr' ? (
+    <svg aria-hidden="true" viewBox="0 0 60 30" className="h-4 w-6 shrink-0 rounded-sm shadow-sm">
+      <rect width="20" height="30" fill="#0055A4" />
+      <rect x="20" width="20" height="30" fill="#FFFFFF" />
+      <rect x="40" width="20" height="30" fill="#EF4135" />
+    </svg>
+  ) : (
+    <svg aria-hidden="true" viewBox="0 0 60 30" className="h-4 w-6 shrink-0 rounded-sm shadow-sm">
+      <defs>
+        <clipPath id="uk-flag-clip">
+          <rect width="60" height="30" />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#uk-flag-clip)">
+        <path fill="#012169" d="M0 0h60v30H0z" />
+        <path stroke="#FFFFFF" strokeWidth="6" d="m0 0 60 30m0-30L0 30" />
+        <path stroke="#C8102E" strokeWidth="2" d="m0 0 60 30m0-30L0 30" />
+        <path stroke="#FFFFFF" strokeWidth="10" d="M30 0v30M0 15h60" />
+        <path stroke="#C8102E" strokeWidth="6" d="M30 0v30M0 15h60" />
+      </g>
+    </svg>
+  )
+);
+
 function App() {
   const [initialGoogleDocsState] = useState(() => {
     try {
@@ -73,6 +98,20 @@ function App() {
   const [error, setError] = useState(
     [initialGoogleDocsState.error, initialCountryState.error, initialResumeLanguageState.error].filter(Boolean).join(' ')
   );
+
+  const handleResumeLanguageChange = (language) => {
+    setResumeLanguage(language);
+    setResult(null);
+    setCountryEligibility(null);
+    setRecruiterJobTitle('');
+    setRecruiterCompany('');
+    try {
+      window.localStorage.setItem(RESUME_LANGUAGE_STORAGE_KEY, language);
+      setError(null);
+    } catch {
+      setError('Unable to save the resume language in this browser.');
+    }
+  };
 
   const handleExtractJobPage = async (url) => {
     if (!url.trim()) {
@@ -170,6 +209,7 @@ function App() {
       formData.append('google_doc_url', googleDocsUrl.trim());
     }
     formData.append('job_description', jobDescription);
+    formData.append('language', resumeLanguage);
 
     try {
       const apiUrl = import.meta.env.VITE_API_URL || '/api';
@@ -299,31 +339,27 @@ function App() {
             />
 
             <div className="flex flex-wrap items-end justify-center gap-3">
-              <label htmlFor="resume-language" className="inline-flex items-center gap-3 text-sm font-bold text-slate-700">
-                <span>Resume language</span>
-                <select
-                  id="resume-language"
-                  value={resumeLanguage}
-                  onChange={(event) => {
-                    const language = event.target.value;
-                    setResumeLanguage(language);
-                    setResult(null);
-                    setCountryEligibility(null);
-                    setRecruiterJobTitle('');
-                    setRecruiterCompany('');
-                    try {
-                      window.localStorage.setItem(RESUME_LANGUAGE_STORAGE_KEY, language);
-                      setError(null);
-                    } catch {
-                      setError('Unable to save the resume language in this browser.');
-                    }
-                  }}
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-                >
-                  <option value="en">English</option>
-                  <option value="fr">French</option>
-                </select>
-              </label>
+              <fieldset className="flex flex-col gap-2">
+                <legend className="text-sm font-bold text-slate-700">Resume language</legend>
+                <div className="flex gap-2">
+                  {RESUME_LANGUAGES.map((language) => (
+                    <button
+                      key={language}
+                      type="button"
+                      aria-pressed={resumeLanguage === language}
+                      onClick={() => handleResumeLanguageChange(language)}
+                      className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium outline-none transition focus:ring-4 focus:ring-blue-100 ${
+                        resumeLanguage === language
+                          ? 'border-blue-500 bg-blue-50 text-blue-800'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                      }`}
+                    >
+                      <LanguageFlag language={language} />
+                      <span>{language === 'fr' ? 'French' : 'English'}</span>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
 
               <label htmlFor="country-of-residence" className="inline-flex items-center gap-3 text-sm font-bold text-slate-700">
                 <span>Country of residence</span>

@@ -50,6 +50,10 @@ def cover_letter():
         if not job_description:
             return jsonify({'error': 'Job description is required'}), 400
 
+        language = request.form.get('language', 'en').strip().lower()
+        if language not in {'en', 'fr'}:
+            return jsonify({'error': 'Cover letter language must be English or French.'}), 400
+
         raw_text = (
             fetch_google_doc_text(google_doc_url)
             if google_doc_url
@@ -58,7 +62,7 @@ def cover_letter():
         if not raw_text:
             return jsonify({'error': 'Could not extract text from the file'}), 400
 
-        generated_letter = generate_cover_letter(clean_text(raw_text), job_description)
+        generated_letter = generate_cover_letter(clean_text(raw_text), job_description, language)
         return jsonify({'success': True, 'cover_letter': generated_letter})
 
     except GoogleDocsError as e:
