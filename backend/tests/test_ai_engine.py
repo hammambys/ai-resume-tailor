@@ -8,6 +8,21 @@ from services.ai_engine import generate_cover_letter, tailor_resume
 class AIEngineTests(unittest.TestCase):
     @patch.dict(os.environ, {"GROQ_API_KEY": "test-key"})
     @patch("services.ai_engine.groq.Groq")
+    def test_tailor_resume_restores_interests_omitted_by_model(self, groq_client):
+        response = Mock()
+        response.choices = [Mock(message=Mock(content='{"interests":[]}'))]
+        groq_client.return_value.chat.completions.create.return_value = response
+
+        tailored = tailor_resume(
+            "Name: Jane Doe\nInterests\n- Hiking\n- Photography\nSkills\n- Python",
+            "Developer",
+        )
+
+        self.assertEqual(tailored["interests"], ["Hiking", "Photography"])
+        self.assertFalse(tailored["interests_are_suggestions"])
+
+    @patch.dict(os.environ, {"GROQ_API_KEY": "test-key"})
+    @patch("services.ai_engine.groq.Groq")
     def test_tailor_resume_requests_french_output(self, groq_client):
         response = Mock()
         response.choices = [Mock(message=Mock(content='{"summary":"Expérience professionnelle"}'))]
@@ -64,6 +79,10 @@ class AIEngineTests(unittest.TestCase):
         self.assertIn('"January 2020 - March 2022" becomes "janvier 2020 - mars 2022"', prompt)
         self.assertIn(
             'Use only hobbies or activities explicitly stated in the resume',
+            prompt,
+        )
+        self.assertIn(
+            'Check sections titled Interests, Hobbies, Hobbies & Interests',
             prompt,
         )
         self.assertIn(

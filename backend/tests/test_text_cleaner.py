@@ -2,8 +2,10 @@ import unittest
 
 from services.text_cleaner import (
     clean_text,
+    extract_resume_interests,
     limit_resume_skills,
     preserve_project_names,
+    preserve_resume_interests,
     sanitize_generated_resume,
     truncate_source_text,
     validate_resume_header_title,
@@ -11,6 +13,31 @@ from services.text_cleaner import (
 
 
 class TextCleanerTests(unittest.TestCase):
+    def test_extracts_explicit_interests_until_next_section(self):
+        resume_text = "Interests\n- Hiking\n- Photography\nSkills\n- Python"
+
+        interests = extract_resume_interests(resume_text)
+
+        self.assertEqual(interests, ["Hiking", "Photography"])
+
+    def test_preserves_source_interests_when_generated_list_is_empty(self):
+        resume = {"interests": [], "interests_are_suggestions": False}
+
+        preserved = preserve_resume_interests(
+            "Centres d'intérêt: randonnée, photographie\nCompétences\nPython",
+            resume,
+        )
+
+        self.assertEqual(preserved["interests"], ["randonnée", "photographie"])
+        self.assertFalse(preserved["interests_are_suggestions"])
+
+    def test_does_not_replace_generated_interests(self):
+        resume = {"interests": ["Running"]}
+
+        preserved = preserve_resume_interests("Interests\nHiking", resume)
+
+        self.assertEqual(preserved["interests"], ["Running"])
+
     def test_truncates_source_text_with_marker(self):
         source = "A" * 100
 

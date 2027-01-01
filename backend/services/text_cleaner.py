@@ -2,6 +2,19 @@ import re
 
 EM_DASH = "\u2014"
 EN_DASH = "\u2013"
+INTERESTS_HEADER = re.compile(
+    r"^\s*(?:(?:personal\s+)?interests?|hobbies(?:\s*(?:and|&)\s*interests?)?|"
+    r"centres?\s+d['’]int[eé]r[eê]ts?|loisirs)\s*:?\s*(.*)$",
+    re.IGNORECASE,
+)
+RESUME_SECTION_HEADER = re.compile(
+    r"^\s*(?:summary|profile|objective|experience|work experience|professional experience|"
+    r"employment history|education|academic background|skills|technical skills|projects|"
+    r"languages|certifications|trainings?|awards|references|volunteer experience|publications|"
+    r"résumé|resume|compétences|expérience professionnelle|formation|langues|certifications|"
+    r"centres? d['’]int[eé]r[eê]ts?|loisirs)\s*:?\s*$",
+    re.IGNORECASE,
+)
 
 
 def replace_fancy_dashes(text: str) -> str:
@@ -16,6 +29,53 @@ def sanitize_generated_resume(value):
     if isinstance(value, dict):
         return {key: sanitize_generated_resume(item) for key, item in value.items()}
     return value
+
+
+def extract_resume_interests(resume_text: str) -> list[str]:
+    """Read explicit interest entries from a clearly labeled resume section."""
+    lines = resume_text.splitlines()
+    section_lines = []
+    in_interests_section = False
+
+    for line in lines:
+        header_match = INTERESTS_HEADER.match(line)
+        if header_match:
+            in_interests_section = True
+            if header_match.group(1).strip():
+                section_lines.append(header_match.group(1).strip())
+            continue
+        if in_interests_section and RESUME_SECTION_HEADER.match(line):
+            break
+        if in_interests_section and line.strip():
+            section_lines.append(line.strip())
+
+    entries = []
+    for line in section_lines:
+        line = re.sub(r"^\s*[-*•·]\s*", "", line).strip(" \t,;|")
+        if line:
+            entries.extend(part.strip() for part in re.split(r"\s*[;|]\s*", line) if part.strip())
+
+    if len(entries) == 1:
+        entries = [part.strip() for part in re.split(r"\s*,\s*", entries[0]) if part.strip()]
+    return entries
+
+
+def preserve_resume_interests(resume_text: str, generated_resume):
+    """Use explicit source interests when the generated resume omitted them."""
+    if not isinstance(generated_resume, dict):
+        return generated_resume
+
+    interests = generated_resume.get("interests")
+    if isinstance(interests, list) and any(
+        isinstance(interest, str) and interest.strip() for interest in interests
+    ):
+        return generated_resume
+
+    source_interests = extract_resume_interests(resume_text)
+    if source_interests:
+        generated_resume["interests"] = source_interests
+        generated_resume["interests_are_suggestions"] = False
+    return generated_resume
 
 
 def preserve_project_names(resume_text: str, generated_resume):

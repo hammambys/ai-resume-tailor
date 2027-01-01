@@ -5,6 +5,7 @@ import json
 from services.text_cleaner import (
     limit_resume_skills,
     preserve_project_names,
+    preserve_resume_interests,
     sanitize_generated_resume,
     truncate_source_text,
     validate_resume_header_title,
@@ -90,7 +91,7 @@ def tailor_resume(
     - "skills": List of at least 15 distinct skills, with a hard maximum of 20 skills. Prioritize the most relevant skills from the resume and the job description while keeping every skill supported by the candidate's experience, education, projects, or resume. Include tools, technologies, methodologies, and relevant professional capabilities, but do not invent skills or exceed 20 entries. If the resume provides fewer than 15 supported skills, include as many distinct supported skills as are available rather than fabricating entries.
     - "projects": List of projects. Choose the 3 most relevant projects to this job. Each object must have "name" (translated into {output_language}, preserving the original meaning and any proper names, brands, or product names), "description" (a list of concise, tailored bullet points), and "skills" (list of strings of specific tools, languages, and technologies used in this project).
     - "languages": List of languages (if available, otherwise empty list). Each object must have "name" and "proficiency".
-    - "interests": List 2-4 concise, genuine personal interests. Use only hobbies or activities explicitly stated in the resume. If the resume does not state any interests, return an empty list. Never infer interests from a person's job, studies, projects, tools, technologies, certifications, or job description. Do not generate resume, career, or JD-aligned activities such as "reading about data engineering", coding, attending professional meetups, or learning about a field. Prefer natural personal interests such as running, photography, cooking, music, volunteering, or hiking. Use short labels and do not add descriptions or explanations.
+    - "interests": List 2-4 concise, genuine personal interests. Check sections titled Interests, Hobbies, Hobbies & Interests, Centres d'intérêt, or Loisirs and include the hobbies explicitly listed there. Use only hobbies or activities explicitly stated in the resume. If the resume does not state any interests, return an empty list. Never infer interests from a person's job, studies, projects, tools, technologies, certifications, or job description. Do not generate resume, career, or JD-aligned activities such as "reading about data engineering", coding, attending professional meetups, or learning about a field. Prefer natural personal interests such as running, photography, cooking, music, volunteering, or hiking. Use short labels and do not add descriptions or explanations.
     - "interests_are_suggestions": Boolean. Always false, because interests must never be generated suggestions.
     
     Rules:
@@ -138,6 +139,7 @@ def tailor_resume(
     try:
         content = chat_completion.choices[0].message.content
         generated_resume = preserve_project_names(resume_text, json.loads(content))
+        generated_resume = preserve_resume_interests(resume_text, generated_resume)
         generated_resume = limit_resume_skills(generated_resume)
         generated_resume = validate_resume_header_title(generated_resume)
         return sanitize_generated_resume(generated_resume)
