@@ -9,7 +9,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     color: '#202124',
     fontFamily: 'Helvetica',
-    fontSize: 9,
+    fontSize: 9.5,
   },
   header: {
     marginBottom: 16,
@@ -19,8 +19,14 @@ const styles = StyleSheet.create({
     fontFamily: 'Helvetica-Bold',
     marginBottom: 5,
   },
+  headerTitle: {
+    fontSize: 10.5,
+    fontFamily: 'Helvetica-Bold',
+    color: '#374151',
+    marginBottom: 3,
+  },
   contact: {
-    fontSize: 8,
+    fontSize: 8.5,
     color: '#4B5563',
     lineHeight: 1.4,
   },
@@ -28,7 +34,7 @@ const styles = StyleSheet.create({
     marginBottom: 7,
   },
   sectionTitle: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontFamily: 'Helvetica-Bold',
     color: '#1F2937',
     borderBottomWidth: 0.7,
@@ -47,7 +53,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   entryTitle: {
-    fontSize: 9,
+    fontSize: 9.5,
     fontFamily: 'Helvetica-Bold',
     lineHeight: 1.25,
   },
@@ -55,18 +61,18 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   entryMeta: {
-    fontSize: 8,
+    fontSize: 8.5,
     color: '#4B5563',
     textAlign: 'right',
   },
   entrySubheading: {
-    fontSize: 8.5,
+    fontSize: 9,
     fontFamily: 'Helvetica-Bold',
     marginBottom: 2,
   },
   body: {
-    fontSize: 8.5,
-    lineHeight: 1.35,
+    fontSize: 9,
+    lineHeight: 1.38,
   },
   bulletRow: {
     flexDirection: 'row',
@@ -75,12 +81,12 @@ const styles = StyleSheet.create({
   },
   bullet: {
     width: 9,
-    fontSize: 8.5,
+    fontSize: 9,
   },
   bulletText: {
     flex: 1,
-    fontSize: 8.5,
-    lineHeight: 1.35,
+    fontSize: 9,
+    lineHeight: 1.38,
   },
 });
 
@@ -112,7 +118,7 @@ const hasContent = (value) => {
 const renderBulletList = (items) => {
   const values = Array.isArray(items) ? items : [items];
   return values.filter(Boolean).map((item, index) => (
-    <View key={index} style={styles.bulletRow}>
+    <View key={index} style={styles.bulletRow} wrap>
       <Text style={styles.bullet}>•</Text>
       <Text style={styles.bulletText}>{toText(item)}</Text>
     </View>
@@ -122,14 +128,14 @@ const renderBulletList = (items) => {
 const renderTextSection = (title, content) => {
   if (!hasContent(content)) return null;
   return (
-    <View style={styles.section}>
+    <View style={styles.section} wrap>
       <Text style={styles.sectionTitle}>{title}</Text>
       {Array.isArray(content) ? renderBulletList(content) : <Text style={styles.body}>{toText(content)}</Text>}
     </View>
   );
 };
 
-const ResumeWordedPDFTemplate = ({ resumeData, language = 'en' }) => {
+const ResumeWordedPDFTemplate = ({ resumeData, language = 'en', jobTitle = '' }) => {
   if (!resumeData) return null;
   const sectionTitles = getResumeSectionTitles(language);
   const labels = language === 'fr'
@@ -144,6 +150,7 @@ const ResumeWordedPDFTemplate = ({ resumeData, language = 'en' }) => {
     return (
       <Document>
         <Page size="A4" style={styles.page}>
+          {jobTitle ? <Text style={styles.headerTitle}>{jobTitle}</Text> : null}
           <Text style={styles.body}>{resumeData}</Text>
         </Page>
       </Document>
@@ -161,21 +168,22 @@ const ResumeWordedPDFTemplate = ({ resumeData, language = 'en' }) => {
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           <Text style={styles.name}>{toText(name)}</Text>
+          {jobTitle ? <Text style={styles.headerTitle}>{jobTitle}</Text> : null}
           {contact ? <Text style={styles.contact}>{contact}</Text> : null}
         </View>
 
         {renderTextSection(labels.summary, summary)}
 
         {hasContent(experience) && (
-          <View style={styles.section}>
+          <View style={styles.section} wrap>
             <Text style={styles.sectionTitle}>{labels.experience}</Text>
             {Array.isArray(experience) ? experience.map((item, index) => {
               if (typeof item === 'string') {
-                return <View key={index} style={styles.entry}>{renderBulletList(item)}</View>;
+                return <View key={index} style={styles.entry} wrap>{renderBulletList(item)}</View>;
               }
               const role = item.role || item.title;
               return (
-                <View key={index} style={styles.entry}>
+                <View key={index} style={styles.entry} wrap>
                   {(item.company || item.location) ? (
                     <View style={styles.entryHeading}>
                       <Text style={[styles.entryTitle, styles.entryTitleInRow]}>{toText(item.company)}</Text>
@@ -199,14 +207,14 @@ const ResumeWordedPDFTemplate = ({ resumeData, language = 'en' }) => {
         )}
 
         {hasContent(education) && (
-          <View style={styles.section}>
+          <View style={styles.section} wrap>
             <Text style={styles.sectionTitle}>{labels.education}</Text>
             {Array.isArray(education) ? education.map((item, index) => {
               if (typeof item === 'string') {
-                return <View key={index} style={styles.entry}>{renderBulletList(item)}</View>;
+                return <View key={index} style={styles.entry} wrap>{renderBulletList(item)}</View>;
               }
               return (
-                <View key={index} style={styles.entry}>
+                <View key={index} style={styles.entry} wrap>
                   {(item.institution || item.location) ? (
                     <View style={styles.entryHeading}>
                       <Text style={[styles.entryTitle, styles.entryTitleInRow]}>{toText(item.institution)}</Text>
@@ -226,15 +234,15 @@ const ResumeWordedPDFTemplate = ({ resumeData, language = 'en' }) => {
         )}
 
         {hasContent(projects) && (
-          <View style={styles.section}>
+          <View style={styles.section} wrap>
             <Text style={styles.sectionTitle}>{labels.projects}</Text>
             {Array.isArray(projects) ? projects.map((item, index) => {
               if (typeof item === 'string') {
-                return <View key={index} style={styles.entry}>{renderBulletList(item)}</View>;
+                return <View key={index} style={styles.entry} wrap>{renderBulletList(item)}</View>;
               }
               const details = item.description || [];
               return (
-                <View key={index} style={styles.entry}>
+                <View key={index} style={styles.entry} wrap>
                   <Text style={styles.entryTitle}>{item.name || item.title}</Text>
                   {renderBulletList(details)}
                   {(item.technologies || item.skills) ? (
@@ -247,7 +255,7 @@ const ResumeWordedPDFTemplate = ({ resumeData, language = 'en' }) => {
         )}
 
         {[skills, languages, certifications, trainings].some(hasContent) && (
-          <View style={styles.section}>
+          <View style={styles.section} wrap>
             <Text style={styles.sectionTitle}>{labels.additionalInformation}</Text>
             {hasContent(skills) ? <Text style={styles.body}>{labels.technicalSkills}: {toText(skills)}</Text> : null}
             {hasContent(languages) ? <Text style={styles.body}>{labels.languages}: {toText(languages)}</Text> : null}

@@ -21,6 +21,7 @@ export default function ResultViewer({
   language = 'en',
   loading,
   jobTitle,
+  headerTitle = '',
   company,
   countryEligibility,
   onJobTitleChange,
@@ -192,7 +193,9 @@ export default function ResultViewer({
 
   // Helper to join sections into a single markdown string
   const getFullMarkdown = () => {
-    if (typeof draftResume === 'string') return draftResume;
+    if (typeof draftResume === 'string') {
+      return [headerTitle ? `# ${headerTitle}` : null, draftResume].filter(Boolean).join('\n\n');
+    }
 
     const { name, email, phone, linkedin, github, website, summary, experience, education, certifications, trainings, skills, projects, languages, interests } = draftResume;
     const contactItems = [
@@ -205,6 +208,7 @@ export default function ResultViewer({
     const contactStr = contactItems.join(' | ');
     return [
       `# ${ensureString(name)}`,
+      headerTitle ? `**${headerTitle}**` : null,
       contactStr,
       `## ${labels.summary}\n${ensureString(summary)}`,
       `## ${labels.experience}\n${ensureString(experience)}`,
@@ -362,8 +366,8 @@ export default function ResultViewer({
           </button>
           <PDFDownloadLink
             document={selectedTemplate === 'current'
-              ? <ResumePDFTemplate resumeData={draftResume} language={language} />
-              : <ResumeWordedPDFTemplate resumeData={draftResume} language={language} />}
+              ? <ResumePDFTemplate resumeData={draftResume} language={language} jobTitle={headerTitle} />
+              : <ResumeWordedPDFTemplate resumeData={draftResume} language={language} jobTitle={headerTitle} />}
             fileName={fileName}
             className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl transition-all duration-300 font-bold shadow-xl shadow-blue-500/25 active:scale-95"
           >
@@ -443,6 +447,9 @@ export default function ResultViewer({
                 <>
                   <div className="text-center mb-8">
                     <h1 className="text-4xl font-black text-slate-900 mb-2">{ensureString(draftResume.name)}</h1>
+                    {headerTitle ? (
+                      <p className="mb-2 text-lg font-bold text-blue-700">{headerTitle}</p>
+                    ) : null}
                     <div className="text-slate-600 font-medium">
                       <ReactMarkdown>{[
                         draftResume.email ? `${labels.email}: ${draftResume.email}` : null,
@@ -473,6 +480,9 @@ export default function ResultViewer({
                 </div>
               ) : (
                 <div className="prose prose-slate prose-lg max-w-none text-slate-800 selection:bg-blue-100">
+                  {headerTitle ? (
+                    <p className="mb-2 text-lg font-bold text-blue-700">{headerTitle}</p>
+                  ) : null}
                   {isEditing ? (
                     <textarea
                       value={draftResume}

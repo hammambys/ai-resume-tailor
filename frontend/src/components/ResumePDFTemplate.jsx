@@ -24,6 +24,12 @@ const styles = StyleSheet.create({
     color: '#0F172A',
     marginBottom: 2,
   },
+  headerTitle: {
+    fontSize: 12,
+    fontFamily: 'Helvetica-Bold',
+    color: '#1D4ED8',
+    marginBottom: 3,
+  },
   contact: {
     fontSize: 9.5,
     textAlign: 'left',
@@ -138,7 +144,7 @@ const hasContent = (value) => (
   Array.isArray(value) ? value.length > 0 : Boolean(value)
 );
 
-const ResumePDFTemplate = ({ resumeData, language = 'en' }) => {
+const ResumePDFTemplate = ({ resumeData, language = 'en', jobTitle = '' }) => {
   if (!resumeData) return null;
   const sectionTitles = getResumeSectionTitles(language);
   const labels = language === 'fr'
@@ -162,6 +168,7 @@ const ResumePDFTemplate = ({ resumeData, language = 'en' }) => {
       <Document>
         <Page size="A4" style={styles.page}>
           <View style={styles.section}>
+            {jobTitle ? <Text style={styles.headerTitle}>{jobTitle}</Text> : null}
             {renderMarkdownText(resumeData)}
           </View>
         </Page>
@@ -186,6 +193,7 @@ const ResumePDFTemplate = ({ resumeData, language = 'en' }) => {
         {/* Header */}
         <View style={styles.header}>
           <Text style={styles.name}>{ensureString(name)}</Text>
+          {jobTitle ? <Text style={styles.headerTitle}>{jobTitle}</Text> : null}
           {contactItems.length > 0 && (
             <Text style={styles.contact}>{contactItems.join(' | ')}</Text>
           )}

@@ -94,6 +94,7 @@ function App() {
   const [result, setResult] = useState(null);
   const [countryEligibility, setCountryEligibility] = useState(null);
   const [recruiterJobTitle, setRecruiterJobTitle] = useState('');
+  const [resumeHeaderTitle, setResumeHeaderTitle] = useState('');
   const [recruiterCompany, setRecruiterCompany] = useState('');
   const [error, setError] = useState(
     [initialGoogleDocsState.error, initialCountryState.error, initialResumeLanguageState.error].filter(Boolean).join(' ')
@@ -102,6 +103,7 @@ function App() {
   const handleResumeLanguageChange = (language) => {
     setResumeLanguage(language);
     setResult(null);
+    setResumeHeaderTitle('');
     setCountryEligibility(null);
     setRecruiterJobTitle('');
     setRecruiterCompany('');
@@ -147,6 +149,7 @@ function App() {
     setLoading(true);
     setError(null);
     setResult(null);
+    setResumeHeaderTitle('');
     setCoverLetter('');
     setCountryEligibility(null);
     setRecruiterJobTitle('');
@@ -180,6 +183,7 @@ function App() {
           }
         : null);
       setRecruiterJobTitle(response.data.job_title || '');
+      setResumeHeaderTitle(response.data.header_title || '');
       setRecruiterCompany(response.data.company || '');
     } catch (err) {
       console.error(err);
@@ -433,6 +437,7 @@ function App() {
               onError={setError}
               loading={loading}
               jobTitle={recruiterJobTitle}
+              headerTitle={resumeHeaderTitle}
               company={recruiterCompany}
               countryEligibility={currentCountryEligibility}
               onJobTitleChange={setRecruiterJobTitle}

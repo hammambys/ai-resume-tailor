@@ -225,6 +225,7 @@ The Groq integration is designed to:
 - Return fixed JSON fields for resume rendering.
 - Translate output in French where requested.
 - Keep proper nouns and technical names consistent.
+- Perform a strict spelling and grammar proofreading pass across every generated resume value and cover letter.
 - Generate interests only from interests explicitly present in the resume.
 - Report explicit country eligibility restrictions as `eligible`, `ineligible`, or `unclear`.
 
