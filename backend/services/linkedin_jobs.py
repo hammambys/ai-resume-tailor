@@ -2,6 +2,7 @@ import ipaddress
 import json
 import re
 import socket
+import time
 from html.parser import HTMLParser
 from urllib.parse import urlsplit, urlunsplit
 
@@ -10,6 +11,10 @@ import httpx
 
 MAX_JOB_PAGE_BYTES = 2 * 1024 * 1024
 MAX_JOB_DESCRIPTION_LENGTH = 10_000
+LINKEDIN_FETCH_ATTEMPTS = 3
+LINKEDIN_RETRYABLE_STATUS_CODES = {
+    408, 425, 429, 500, 502, 503, 504, 999,
+}
 JOB_PATH_PATTERN = re.compile(r"^/jobs/view/(\d+)/?$")
 DESCRIPTION_CLASSES = {
     "description__text",
@@ -272,53 +277,71 @@ def _canonical_job_url(job_url: str) -> str:
 def fetch_linkedin_job_description(job_url: str) -> str:
     canonical_url = _canonical_job_url(job_url)
 
-    try:
-        with httpx.Client(timeout=15.0, follow_redirects=False) as client:
-            with client.stream(
-                "GET",
-                canonical_url,
-                headers={"Accept": "text/html"},
-            ) as response:
-                if response.status_code != 200:
-                    raise LinkedInJobError(
-                        "LinkedIn could not provide this public job page. "
-                        "It may require sign-in or may no longer be available; "
-                        "paste the job description manually instead.",
-                        422,
-                    )
+    for attempt in range(LINKEDIN_FETCH_ATTEMPTS):
+        retry_request = False
+        try:
+            with httpx.Client(timeout=15.0, follow_redirects=False) as client:
+                with client.stream(
+                    "GET",
+                    canonical_url,
+                    headers={"Accept": "text/html"},
+                ) as response:
+                    if response.status_code != 200:
+                        if (
+                            response.status_code in LINKEDIN_RETRYABLE_STATUS_CODES
+                            and attempt < LINKEDIN_FETCH_ATTEMPTS - 1
+                        ):
+                            retry_request = True
+                        else:
+                            raise LinkedInJobError(
+                                "LinkedIn could not provide this public job page. "
+                                "It may require sign-in or may no longer be available; "
+                                "paste the job description manually instead.",
+                                422,
+                            )
+                    else:
+                        content_type = response.headers.get("content-type", "").lower()
+                        if "text/html" not in content_type:
+                            raise LinkedInJobError(
+                                "LinkedIn returned an unexpected response for this job link.",
+                                502,
+                            )
 
-                content_type = response.headers.get("content-type", "").lower()
-                if "text/html" not in content_type:
-                    raise LinkedInJobError(
-                        "LinkedIn returned an unexpected response for this job link.",
-                        502,
-                    )
+                        content_length = response.headers.get("content-length")
+                        if content_length:
+                            try:
+                                if int(content_length) > MAX_JOB_PAGE_BYTES:
+                                    raise LinkedInJobError("The LinkedIn job page is too large to read.")
+                            except ValueError:
+                                pass
 
-                content_length = response.headers.get("content-length")
-                if content_length:
-                    try:
-                        if int(content_length) > MAX_JOB_PAGE_BYTES:
-                            raise LinkedInJobError("The LinkedIn job page is too large to read.")
-                    except ValueError:
-                        pass
+                        content = bytearray()
+                        for chunk in response.iter_bytes():
+                            content.extend(chunk)
+                            if len(content) > MAX_JOB_PAGE_BYTES:
+                                raise LinkedInJobError("The LinkedIn job page is too large to read.")
+                        return _extract_job_description(
+                            content.decode("utf-8", errors="replace")
+                        )
+        except httpx.TimeoutException as exc:
+            if attempt == LINKEDIN_FETCH_ATTEMPTS - 1:
+                raise LinkedInJobError(
+                    "Timed out while retrieving the LinkedIn job. Please try again.",
+                    502,
+                ) from exc
+            retry_request = True
+        except httpx.HTTPError as exc:
+            if attempt == LINKEDIN_FETCH_ATTEMPTS - 1:
+                raise LinkedInJobError(
+                    "Could not retrieve the LinkedIn job. Please try again later.",
+                    502,
+                ) from exc
+            retry_request = True
 
-                content = bytearray()
-                for chunk in response.iter_bytes():
-                    content.extend(chunk)
-                    if len(content) > MAX_JOB_PAGE_BYTES:
-                        raise LinkedInJobError("The LinkedIn job page is too large to read.")
-    except httpx.TimeoutException as exc:
-        raise LinkedInJobError(
-            "Timed out while retrieving the LinkedIn job. Please try again.",
-            502,
-        ) from exc
-    except httpx.HTTPError as exc:
-        raise LinkedInJobError(
-            "Could not retrieve the LinkedIn job. Please try again later.",
-            502,
-        ) from exc
+        if retry_request:
+            time.sleep(0.5 * (2 ** attempt))
 
-    return _extract_job_description(content.decode("utf-8", errors="replace"))
+    raise LinkedInJobError("Could not retrieve the LinkedIn job. Please try again later.", 502)
 
 
 def _canonical_web_url(job_url: str) -> str:

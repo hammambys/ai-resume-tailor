@@ -206,6 +206,43 @@ class LinkedInJobsTests(unittest.TestCase):
                 )
 
         self.assertEqual(len(requested_urls), 1)
+        self.assertEqual(set(requested_urls), {"https://www.linkedin.com/jobs/view/123456789/"})
+
+    def test_retries_temporary_linkedin_failure(self):
+        requested_urls = []
+        page = """
+        <script type="application/ld+json">
+        {"@type":"JobPosting","description":"<p>Software Engineer</p>"}
+        </script>
+        """
+
+        def handle_request(request):
+            requested_urls.append(str(request.url))
+            if len(requested_urls) == 1:
+                return httpx.Response(503)
+            return httpx.Response(
+                200,
+                headers={"content-type": "text/html"},
+                text=page,
+            )
+
+        def make_client(*args, **kwargs):
+            return HTTPX_CLIENT(
+                transport=httpx.MockTransport(handle_request),
+                *args,
+                **kwargs,
+            )
+
+        with (
+            patch.object(linkedin_jobs.httpx, "Client", side_effect=make_client),
+            patch.object(linkedin_jobs.time, "sleep"),
+        ):
+            description = linkedin_jobs.fetch_linkedin_job_description(
+                "https://www.linkedin.com/jobs/view/123456789/"
+            )
+
+        self.assertEqual(description, "Software Engineer")
+        self.assertEqual(len(requested_urls), 2)
 
     def test_fetches_public_careers_page_without_following_redirects(self):
         requested_urls = []
